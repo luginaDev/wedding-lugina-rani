@@ -93,12 +93,13 @@ export function createScene(canvas, { framePhotos, quality, scroll }) {
   rings.scale.setScalar(0.0001);
   scene.add(rings);
   const ringBase = { y: 0.45, scale: 1 };
+  let frameDist = 4.6; // camera-to-photo distance at each story stop
 
   // ---------------- Photo frames ----------------
   const loader = new THREE.TextureLoader();
   const maxAniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());
   const plane = new THREE.PlaneGeometry(1, 1);
-  const borderMat = new THREE.MeshBasicMaterial({ color: 0xc9a258, toneMapped: false, transparent: true });
+  const borderMat = new THREE.MeshBasicMaterial({ color: 0xe8d6ad, toneMapped: false, transparent: true });
 
   const frames = framePhotos.map((p, i) => {
     const group = new THREE.Group();
@@ -111,7 +112,7 @@ export function createScene(canvas, { framePhotos, quality, scroll }) {
         map: glowTexture,
         color: 0xc9a25a,
         transparent: true,
-        opacity: 0.32,
+        opacity: 0.22,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       }),
@@ -203,7 +204,7 @@ export function createScene(canvas, { framePhotos, quality, scroll }) {
       w = h * frame.aspect;
     }
     frame.photoMesh.scale.set(w, h, 1);
-    frame.border.scale.set(w + 0.07, h + 0.07, 1);
+    frame.border.scale.set(w + 0.035, h + 0.035, 1);
     const g = Math.max(w, h) * 2.3;
     frame.glow.scale.set(g, g, 1);
   }
@@ -211,9 +212,14 @@ export function createScene(canvas, { framePhotos, quality, scroll }) {
   function layout() {
     const portrait = camera.aspect < 1;
     const dist = portrait ? 4.6 : 3.6;
+    frameDist = dist;
 
-    ringBase.y = portrait ? 0.72 : 0.42;
-    ringBase.scale = portrait ? 0.82 : 0.74;
+    // The names sit at the bottom of the hero. On a tall phone there is room for
+    // big rings above them; the squarer the screen, the higher and smaller the
+    // rings go so they never touch the names.
+    const tall = THREE.MathUtils.clamp((0.8 - camera.aspect) / 0.32, 0, 1);
+    ringBase.y = portrait ? THREE.MathUtils.lerp(1.35, 0.78, tall) : 0.42;
+    ringBase.scale = portrait ? THREE.MathUtils.lerp(0.56, 0.8, tall) : 0.74;
 
     stations[0].pos.set(0, 0, HERO_Z - 1.2);
     stations[0].look.set(0, 0, 0);
@@ -254,10 +260,11 @@ export function createScene(canvas, { framePhotos, quality, scroll }) {
       emeraldPlanet.group.position.set(-2.6, 2.9, FIRST_FRAME_Z - 1.5 * FRAME_SPACING);
       moon.group.position.set(1.9, -2.4, FIRST_FRAME_Z - 3.5 * FRAME_SPACING);
     } else {
-      goldPlanet.group.position.set(10, 3.4, -14);
+      // far upper right, so it frames the star chart instead of covering it
+      goldPlanet.group.position.set(13.5, 5.2, -15);
       goldPlanet.group.scale.setScalar(1);
-      pre.pos.set(0.5, 0.3, HERO_Z - 2.4);
-      pre.look.set(0.9, 0.5, -9);
+      pre.pos.set(0.3, 0.3, HERO_Z - 2.4);
+      pre.look.set(0.5, 0.4, -9);
       emeraldPlanet.group.position.set(-5.6, 3, FIRST_FRAME_Z - 1.5 * FRAME_SPACING - 2);
       moon.group.position.set(4.2, -2.4, FIRST_FRAME_Z - 3.5 * FRAME_SPACING);
     }
@@ -372,11 +379,12 @@ export function createScene(canvas, { framePhotos, quality, scroll }) {
     const storyAlpha = clamp01(scroll.story * (frames.length + 1) * 3);
     for (const f of frames) {
       const ahead = camera.position.z - f.group.position.z;
-      const alpha = storyAlpha * (1 - THREE.MathUtils.smoothstep(ahead, 5.5, 9.5));
+      // fade in from the dark ahead, and dissolve before the camera glides through it
+      const alpha = storyAlpha * (1 - THREE.MathUtils.smoothstep(ahead, 5.5, 9.5)) * THREE.MathUtils.smoothstep(ahead, frameDist * 0.55, frameDist * 0.92);
       f.group.visible = alpha > 0.01;
       f.photoMat.opacity = alpha;
       f.border.material.opacity = alpha;
-      f.glow.material.opacity = 0.32 * alpha;
+      f.glow.material.opacity = 0.22 * alpha;
       f.group.position.y = f.baseY + Math.sin(t * 0.8 + f.index * 1.7) * 0.04;
     }
 

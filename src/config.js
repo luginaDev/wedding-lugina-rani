@@ -41,26 +41,37 @@ export const config = {
   // Time format: 'YYYY-MM-DDTHH:MM:SS+07:00'  (+07:00 = WIB)
   events: [
     {
-      icon: 'rings',
       title: 'Akad Nikah',
       subtitle: 'The Marriage Vow',
       start: '2026-12-28T08:00:00+07:00', // DEMO time
       end: '2026-12-28T10:00:00+07:00', // DEMO time
-      venue: 'The Residence of Rani Rantika',
-      address: 'Bride’s family home', // DEMO — put the full address here
-      mapsUrl: 'https://maps.app.goo.gl/cuT8GoZoH7TdSDkC7',
     },
     {
-      icon: 'glass',
       title: 'Resepsi',
       subtitle: 'Wedding Reception',
       start: '2026-12-28T11:00:00+07:00', // DEMO time
       end: '2026-12-28T15:00:00+07:00', // DEMO time
-      venue: 'The Residence of Rani Rantika',
-      address: 'Bride’s family home', // DEMO
-      mapsUrl: 'https://maps.app.goo.gl/cuT8GoZoH7TdSDkC7',
     },
   ],
+
+  // Where both events take place. Shown once under the schedule, and on the
+  // last page as a map that opens Google Maps. lat/lon place the map's pin.
+  venue: {
+    name: 'The Residence of Rani Rantika',
+    address: 'Bride’s family home', // DEMO — put the full address here
+    mapsUrl: 'https://maps.app.goo.gl/cuT8GoZoH7TdSDkC7',
+    lat: -6.8185,
+    lon: 108.5814,
+  },
+
+  // The star chart shows the real sky above this place at this moment.
+  // lat/lon come from the venue's Google Maps pin.
+  sky: {
+    place: 'Gumulung Tonggoh',
+    lat: -6.8185,
+    lon: 108.5814,
+    time: '2026-12-28T21:00:00+07:00',
+  },
 
   // Love story — each chapter floats in the 3D star corridor.
   // `photo` = photo number (1 = photos/01.webp, …)
@@ -107,13 +118,26 @@ export const config = {
       number: '0000000000', // DEMO — put the real account number here
       holder: 'Muhamad Lugina Nurhuda', // DEMO — check the account holder name
     },
+    {
+      provider: 'BCA',
+      label: 'Bank Central Asia',
+      number: '0000000000', // DEMO — put the real BCA account number here
+      holder: 'Account holder name', // DEMO — put the BCA account holder name here
+    },
     // Add more, e.g. an e-wallet:
     // { provider: 'DANA', label: 'E-Wallet', number: '08xxxxxxxxxx', holder: 'Rani Rantika' },
   ],
 
-  // Drop an mp3 at  public/music/song.mp3  — the music button appears automatically.
+  // Background music. Put the mp3 files in  public/music/  and list them here.
+  // Guests can play/pause, skip, and pick a song from the list. The first song
+  // starts when the invitation is opened. Songs whose file is missing are skipped,
+  // and the player stays hidden until at least one file exists.
   music: {
-    src: `${base}music/song.mp3`,
+    tracks: [
+      { title: 'Last Forever', artist: 'LANY', src: `${base}music/last-forever.mp3` },
+      // Add more songs the same way:
+      // { title: 'Song title', artist: 'Artist', src: `${base}music/file-name.mp3` },
+    ],
   },
 
   // Paste your Google Apps Script Web App URL here (see README).
