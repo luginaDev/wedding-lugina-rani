@@ -75,41 +75,48 @@ export const config = {
 
   // Love story — each chapter floats in the 3D star corridor.
   // `photo` = photo number (1 = photos/01.webp, …)
+  // `crop` (optional) = which part of it to show in the arch: [left, top, width], each 0–1
   story: [
     {
       year: '2022', // DEMO
       title: 'Same Campus, Different Paths',
       text: 'We walked the same campus halls long before our paths truly crossed. One simple hello turned into conversations we never wanted to end.',
       photo: 3,
+      crop: [0.10, 0.13, 0.79],
     },
     {
       year: '2022', // DEMO
       title: 'The Beginning of Us',
       text: 'What started as friendship quietly grew into something more. That year, we decided to walk this journey together.',
       photo: 1,
+      crop: [0.05, 0.19, 0.90],
     },
     {
       year: '2022 — 2026', // DEMO
       title: 'Four Years, One Heart',
       text: 'Deadlines, late-night talks, graduations and growing up — four years taught us that love is a choice we make every single day.',
       photo: 7,
+      crop: [0.20, 0.11, 0.63],
     },
     {
       year: '2026', // DEMO
       title: 'The Promise',
       text: 'With the blessing of both our families, we promised to turn our campus love story into a lifetime together.',
       photo: 2,
+      crop: [0.04, 0.19, 0.92],
     },
     {
       year: '28 . 12 . 2026',
       title: 'Forever Begins',
       text: 'And now, under the same sky that watched us grow, we begin our forever. Bismillah.',
       photo: 9,
+      crop: [0.17, 0.28, 0.67],
     },
   ],
 
-  // Photo numbers shown in the gallery (in this order)
-  gallery: [4, 6, 1, 7, 9, 2],
+  // Photo numbers shown in the gallery (in this order). The first two are the
+  // large pair on top (left, right); the other six fill the rows below.
+  gallery: [13, 14, 4, 6, 1, 12, 9, 2],
 
   gifts: [
     {

@@ -19,26 +19,21 @@ if (!files.length) {
   process.exit(1);
 }
 
-// Night-blue edges and a darker top, clear in the middle where the couple stands
+// A faint blue tint and slightly darker corners; the photo itself stays natural
 function vignette(w, h) {
   return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">
     <defs>
-      <radialGradient id="v" cx="50%" cy="52%" r="72%">
-        <stop offset="0.38" stop-color="#060b1e" stop-opacity="0"/>
-        <stop offset="0.75" stop-color="#060b1e" stop-opacity="0.4"/>
-        <stop offset="1" stop-color="#060b1e" stop-opacity="0.75"/>
+      <radialGradient id="v" cx="50%" cy="52%" r="75%">
+        <stop offset="0.5" stop-color="#0b1433" stop-opacity="0"/>
+        <stop offset="1" stop-color="#0b1433" stop-opacity="0.3"/>
       </radialGradient>
-      <linearGradient id="t" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#0b1433" stop-opacity="0.5"/>
-        <stop offset="0.4" stop-color="#0b1433" stop-opacity="0"/>
-      </linearGradient>
     </defs>
-    <rect width="100%" height="100%" fill="url(#t)"/>
+    <rect width="100%" height="100%" fill="#1a2550" fill-opacity="0.05"/>
     <rect width="100%" height="100%" fill="url(#v)"/>
   </svg>`);
 }
 
-/** Resize to the large size and apply the moonlight grade. Returns a lossless buffer. */
+/** Resize to the large size and apply the soft moonlight grade. Returns a lossless buffer. */
 async function gradeLarge(input) {
   const resized = await sharp(input)
     .rotate()
@@ -46,13 +41,7 @@ async function gradeLarge(input) {
     .toBuffer({ resolveWithObject: true });
   const { width, height } = resized.info;
   return sharp(resized.data)
-    .linear(1.1, -22) // gentle contrast; tames the bright studio backdrop
-    .recomb([
-      [1.04, 0.0, 0.0], // a little warmth in skin and batik
-      [0.0, 1.0, 0.0],
-      [0.0, 0.02, 0.96],
-    ])
-    .modulate({ saturation: 1.1, brightness: 0.96 })
+    .modulate({ brightness: 0.86 })
     .composite([{ input: vignette(width, height), blend: 'over' }])
     .png()
     .toBuffer();

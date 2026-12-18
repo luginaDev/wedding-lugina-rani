@@ -749,12 +749,19 @@ h3,
 .person__portrait {
   display: grid;
   place-items: center;
-  width: min(100%, 17rem, 30svh);
+  width: min(100% - 0.75rem, 17rem, 30svh);
   aspect-ratio: 3 / 4;
-  border-radius: 50%;
+  /* an arched window with a fine gold line just outside it */
+  border-radius: 100vw 100vw 3px 3px;
   overflow: hidden;
   background: radial-gradient(circle at 50% 35%, #1b2552, var(--deep) 70%);
-  box-shadow: 0 0 0 1px var(--rule);
+  outline: 1px solid rgba(233, 207, 154, 0.6);
+  outline-offset: 6px;
+}
+@media (max-width: 599px) {
+  .person__portrait {
+    outline-offset: 4px;
+  }
 }
 .person__portrait span {
   font-size: 6rem;
@@ -957,7 +964,9 @@ h3,
   height: auto;
   aspect-ratio: 4 / 5;
   object-fit: cover;
-  border-radius: 2px;
+  border-radius: 100vw 100vw 3px 3px;
+  outline: 1px solid rgba(233, 207, 154, 0.6);
+  outline-offset: 6px;
 }
 @media (min-width: 760px) {
   .no3d .chapter {
@@ -1044,11 +1053,17 @@ h3,
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* a large pair on top, then rows of three */
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1.35fr);
   grid-auto-rows: minmax(0, 1fr);
   gap: 0.5rem;
 }
+.gallery__item:nth-child(-n + 2) {
+  grid-column: span 3;
+}
 .gallery__item {
+  grid-column: span 2;
   display: block;
   margin: 0;
   padding: 0;
@@ -1074,12 +1089,7 @@ h3,
 }
 @media (min-width: 760px) {
   .gallery__grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.75rem;
-  }
-  .gallery__item:nth-child(6n + 1) {
-    grid-column: span 2;
-    grid-row: span 2;
   }
 }
 
@@ -1534,12 +1544,19 @@ h3,
   text-align: center;
 }
 .closing__photo {
-  width: min(68vw, 21rem, 23svh);
+  width: min(68vw, 21rem, 27svh);
   margin: 0 0 clamp(1.25rem, 4svh, 3rem);
   aspect-ratio: 3 / 4;
-  border-radius: 50%;
+  /* an arched window with a fine gold line just outside it */
+  border-radius: 100vw 100vw 3px 3px;
   overflow: hidden;
-  box-shadow: 0 0 0 1px var(--rule);
+  outline: 1px solid rgba(233, 207, 154, 0.6);
+  outline-offset: 6px;
+}
+@media (max-width: 599px) {
+  .closing__photo {
+    width: min(68vw, 24svh);
+  }
 }
 .closing__photo img {
   width: 100%;
@@ -1959,7 +1976,7 @@ h3,
     width: min(100%, 33svh);
   }
   .person__portrait {
-    width: min(100%, 26svh);
+    width: min(100% - 0.75rem, 26svh);
   }
   .field textarea {
     min-height: 2.6rem;

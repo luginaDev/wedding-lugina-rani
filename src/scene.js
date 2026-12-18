@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createPlanet, createGalaxy } from './space.js';
+import { createStargate } from './stargate.js';
 
 const HERO_Z = 6;
 const FIRST_FRAME_Z = -9;
@@ -96,41 +97,10 @@ export function createScene(canvas, { framePhotos, quality, scroll }) {
   let frameDist = 4.6; // camera-to-photo distance at each story stop
 
   // ---------------- Photo frames ----------------
-  const loader = new THREE.TextureLoader();
-  const maxAniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-  const plane = new THREE.PlaneGeometry(1, 1);
-  const borderMat = new THREE.MeshBasicMaterial({ color: 0xe8d6ad, toneMapped: false, transparent: true });
-
-  const frames = framePhotos.map((p, i) => {
-    const group = new THREE.Group();
-    const photoMat = new THREE.MeshBasicMaterial({ color: 0x1a2a4a, toneMapped: false, transparent: true });
-    const photoMesh = new THREE.Mesh(plane, photoMat);
-    const border = new THREE.Mesh(plane, borderMat.clone());
-    border.position.z = -0.012;
-    const glow = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: glowTexture,
-        color: 0xc9a25a,
-        transparent: true,
-        opacity: 0.22,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      }),
-    );
-    glow.position.z = -0.25;
-    group.add(glow, border, photoMesh);
-    scene.add(group);
-
-    const frame = { group, photoMesh, photoMat, border, glow, aspect: p.width / p.height, baseY: 0, index: i };
-    loader.load(p.src, (tex) => {
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = maxAniso;
-      photoMat.map = tex;
-      photoMat.color.set(0xffffff);
-      photoMat.needsUpdate = true;
-      if (tex.image?.width) frame.aspect = tex.image.width / tex.image.height;
-      layout();
-    });
+  const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const frames = framePhotos.map((photo, index) => {
+    const frame = createStargate({ photo, index, count: framePhotos.length, glowTexture, anisotropy: maxAniso });
+    scene.add(frame.group);
     return frame;
   });
 
@@ -196,19 +166,6 @@ export function createScene(canvas, { framePhotos, quality, scroll }) {
     look: new THREE.Vector3(),
   }));
 
-  function fit(frame, boxW, boxH) {
-    let w = boxW;
-    let h = w / frame.aspect;
-    if (h > boxH) {
-      h = boxH;
-      w = h * frame.aspect;
-    }
-    frame.photoMesh.scale.set(w, h, 1);
-    frame.border.scale.set(w + 0.035, h + 0.035, 1);
-    const g = Math.max(w, h) * 2.3;
-    frame.glow.scale.set(g, g, 1);
-  }
-
   function layout() {
     const portrait = camera.aspect < 1;
     const dist = portrait ? 4.6 : 3.6;
@@ -228,17 +185,17 @@ export function createScene(canvas, { framePhotos, quality, scroll }) {
       const side = i % 2 === 0 ? 1 : -1; // even → frame on the right, text on the left
       const z = FIRST_FRAME_Z - i * FRAME_SPACING;
       if (portrait) {
-        f.baseY = 0.76;
+        f.baseY = 0.82;
         f.group.position.set(0, f.baseY, z);
         f.group.rotation.set(0, 0, 0);
-        fit(f, 1.15, 1.32);
+        f.fit(1.14, 1.5);
         stations[i + 1].pos.set(0, 0.25, z + dist);
         stations[i + 1].look.set(0, 0.25, z);
       } else {
         f.baseY = 0.05;
         f.group.position.set(side * 1.05, f.baseY, z);
         f.group.rotation.set(0, -side * 0.22, 0);
-        fit(f, 1.9, 2.0);
+        f.fit(1.6, 1.9);
         stations[i + 1].pos.set(side * 0.25, 0, z + dist);
         stations[i + 1].look.set(side * 0.55, 0, z);
       }
@@ -257,16 +214,16 @@ export function createScene(canvas, { framePhotos, quality, scroll }) {
       // narrow screens: just drift forward, the planet slides out towards the corner
       pre.pos.set(0, 0.2, HERO_Z - 2.6);
       pre.look.set(0, 0.2, 0);
-      emeraldPlanet.group.position.set(-2.6, 2.9, FIRST_FRAME_Z - 1.5 * FRAME_SPACING);
-      moon.group.position.set(1.9, -2.4, FIRST_FRAME_Z - 3.5 * FRAME_SPACING);
+      emeraldPlanet.group.position.set(-3, 7.6, FIRST_FRAME_Z - 1.5 * FRAME_SPACING);
+      moon.group.position.set(2.1, 3.5, FIRST_FRAME_Z - 3.5 * FRAME_SPACING);
     } else {
       // far upper right, so it frames the star chart instead of covering it
       goldPlanet.group.position.set(13.5, 5.2, -15);
       goldPlanet.group.scale.setScalar(1);
       pre.pos.set(0.3, 0.3, HERO_Z - 2.4);
       pre.look.set(0.5, 0.4, -9);
-      emeraldPlanet.group.position.set(-5.6, 3, FIRST_FRAME_Z - 1.5 * FRAME_SPACING - 2);
-      moon.group.position.set(4.2, -2.4, FIRST_FRAME_Z - 3.5 * FRAME_SPACING);
+      emeraldPlanet.group.position.set(-8, 5, FIRST_FRAME_Z - 1.5 * FRAME_SPACING - 2);
+      moon.group.position.set(5.6, 3, FIRST_FRAME_Z - 3.5 * FRAME_SPACING);
     }
     outro.pos.copy(GALAXY_CENTER).addScaledVector(galaxyNormal, portrait ? 40 : 30);
     // look above the centre so the galaxy core sits low on screen, below the closing text
@@ -381,10 +338,8 @@ export function createScene(canvas, { framePhotos, quality, scroll }) {
       const ahead = camera.position.z - f.group.position.z;
       // fade in from the dark ahead, and dissolve before the camera glides through it
       const alpha = storyAlpha * (1 - THREE.MathUtils.smoothstep(ahead, 5.5, 9.5)) * THREE.MathUtils.smoothstep(ahead, frameDist * 0.55, frameDist * 0.92);
-      f.group.visible = alpha > 0.01;
-      f.photoMat.opacity = alpha;
-      f.border.material.opacity = alpha;
-      f.glow.material.opacity = 0.22 * alpha;
+      // the constellation is traced on the way in and complete on arrival
+      f.update(t, alpha, 1 - THREE.MathUtils.smoothstep(ahead, frameDist + 0.02, frameDist + 2.6));
       f.group.position.y = f.baseY + Math.sin(t * 0.8 + f.index * 1.7) * 0.04;
     }
 
@@ -399,14 +354,22 @@ export function createScene(canvas, { framePhotos, quality, scroll }) {
 
     renderer.render(scene, camera);
 
-    // Adaptive quality: drop resolution if the device struggles
-    if (perfFrames < 150) {
+    // Adaptive quality: lower the resolution in steps if the device struggles.
+    // The first frames are skipped: textures are still being prepared then.
+    if (maxDpr > 1) {
       perfFrames++;
-      perfTime += dt;
-      if (perfFrames === 150 && perfTime / 150 > 1 / 38 && maxDpr > 1) {
-        maxDpr = 1;
-        renderer.setPixelRatio(1);
-        resize();
+      if (perfFrames > 60) perfTime += dt;
+      if (perfFrames === 210) {
+        const avg = perfTime / 150;
+        // stay above 1.25 (sharp photos) unless it is really slow
+        const next = avg > 1 / 22 ? 1 : avg > 1 / 38 ? Math.max(1.25, maxDpr - 0.3) : maxDpr;
+        if (next < maxDpr) {
+          maxDpr = next;
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio, maxDpr));
+          resize();
+          perfFrames = 0;
+          perfTime = 0;
+        }
       }
     }
   }

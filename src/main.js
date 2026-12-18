@@ -447,7 +447,7 @@ if (mode !== 'off') {
     .then(({ createScene }) => {
       const framePhotos = config.story.map((c) => {
         const p = photo(c.photo);
-        return { src: p.small, width: p.width, height: p.height };
+        return { src: p.full, crop: c.crop };
       });
       scene = createScene($('#scene'), { framePhotos, quality: mode, scroll });
       if (!root.classList.contains('is-locked-cover')) scene.intro();
