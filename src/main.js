@@ -2,7 +2,7 @@ import './styles.css';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { config } from './config.js';
-import { photos, photo } from './photos.js';
+import { photo } from './photos.js';
 import { initGallery } from './gallery.js';
 import { initRsvp } from './rsvp.js';
 import { skyChart } from './sky.js';
@@ -61,12 +61,11 @@ for (const who of ['groom', 'bride']) {
   if (config[who].photo) {
     const portrait = $(`[data-portrait="${who}"]`);
     const img = document.createElement('img');
-    img.src = photo(config[who].photo).small;
+    img.src = photo(config[who].photo).full; // shown enlarged, so it needs the large file
     img.alt = config[who].fullName;
     img.loading = 'lazy';
     img.decoding = 'async';
     portrait.replaceChildren(img);
-    portrait.classList.add('has-photo');
   }
 
   const ig = config[who].instagram;
@@ -92,9 +91,9 @@ function calendarLink(ev) {
   const stamp = (d) => new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const q = new URLSearchParams({
     action: 'TEMPLATE',
-    text: `${ev.title} — ${groom.nickname} & ${bride.nickname}`,
+    text: `${ev.title} ${groom.nickname} & ${bride.nickname}`,
     dates: `${stamp(ev.start)}/${stamp(ev.end)}`,
-    details: `${ev.subtitle} of ${groom.fullName} & ${bride.fullName}\n${venue.mapsUrl}`,
+    details: `${ev.title} ${groom.fullName} & ${bride.fullName}\n${venue.mapsUrl}`,
     location: `${venue.name}, ${venue.address}`,
   });
   return `https://calendar.google.com/calendar/render?${q}`;
@@ -106,12 +105,12 @@ $('#events-grid').innerHTML = config.events
   .map(
     (ev) => `
     <li class="event reveal">
-      <p class="event__time"><span>${esc(timeFmt(ev.start))}</span><span class="event__until">until ${esc(timeFmt(ev.end))} ${esc(config.timezoneLabel)}</span></p>
+      <p class="event__time"><span>${esc(timeFmt(ev.start))}</span><span class="event__until">sampai ${esc(timeFmt(ev.end))} ${esc(config.timezoneLabel)}</span></p>
       <div class="event__body">
         <h3 class="event__title">${esc(ev.title)}</h3>
         <p class="event__subtitle">${esc(ev.subtitle)}</p>
         <p class="event__actions">
-          <a class="link" href="${esc(calendarLink(ev))}" target="_blank" rel="noopener">Add to calendar</a>
+          <a class="link" href="${esc(calendarLink(ev))}" target="_blank" rel="noopener">Simpan ke kalender</a>
         </p>
       </div>
     </li>`,
@@ -129,8 +128,8 @@ $('#gift-grid').innerHTML = config.gifts
       <span class="gift__chip" aria-hidden="true"></span>
       <p class="gift__number">${esc(g.number.replace(/(\d{4})(?=\d)/g, '$1 '))}</p>
       <div class="gift__bottom">
-        <p class="gift__holder"><span>Account holder</span>${esc(g.holder)}</p>
-        <button class="gift__copy" type="button" data-copy="${i}">Copy number</button>
+        <p class="gift__holder"><span>Atas nama</span>${esc(g.holder)}</p>
+        <button class="gift__copy" type="button" data-copy="${i}">Salin nomor</button>
       </div>
     </article>`,
   )
@@ -141,10 +140,13 @@ $('#gift-grid').addEventListener('click', async (e) => {
   if (!btn) return;
   const g = config.gifts[Number(btn.dataset.copy)];
   const ok = await copyText(g.number);
-  toast(ok ? `${g.provider} account number copied ✓` : 'Could not copy — please copy it manually');
+  toast(ok ? `Nomor rekening ${g.provider} tersalin ✓` : 'Gagal menyalin. Silakan salin nomornya secara manual.');
 });
 
 // ---------------- Story ----------------
+let chapterEls = [];
+let dotEls = [];
+
 function renderStory() {
   const chapters = config.story;
   const is3d = mode !== 'off';
@@ -154,7 +156,7 @@ function renderStory() {
       const p = photo(c.photo);
       const img = is3d
         ? ''
-        : `<img class="chapter__photo" src="${p.small}" width="${p.width}" height="${p.height}" alt="" loading="lazy" decoding="async" />`;
+        : `<img class="chapter__photo" src="${p.full}" width="${p.width}" height="${p.height}" alt="" loading="lazy" decoding="async" />`;
       return `
       <article class="chapter ${is3d ? '' : 'reveal'}" data-side="${i % 2 === 0 ? 'left' : 'right'}">
         ${img}
@@ -175,23 +177,21 @@ function renderStory() {
       chapters.map((_, i) => `<i class="story__snap" style="--n:${i + 1}" aria-hidden="true"></i>`).join('')
     );
   }
+  chapterEls = $$('#story-chapters .chapter');
+  dotEls = $$('#story-dots i');
 }
 renderStory();
-
-const chapterEls = () => $$('#story-chapters .chapter');
-const dotEls = () => $$('#story-dots i');
 
 function updateChapters(p) {
   const n = config.story.length;
   const s = p * (n + 1);
-  const dots = dotEls();
-  chapterEls().forEach((el, i) => {
+  chapterEls.forEach((el, i) => {
     const d = s - (i + 1);
     const o = clamp((0.42 - Math.abs(d)) / 0.27, 0, 1);
     el.style.opacity = o;
     el.style.transform = `translate3d(0, ${(-d * 40).toFixed(1)}px, 0)`;
     el.style.visibility = o > 0 ? 'visible' : 'hidden';
-    dots[i]?.classList.toggle('is-active', Math.abs(d) < 0.5);
+    dotEls[i]?.classList.toggle('is-active', Math.abs(d) < 0.5);
   });
 }
 
@@ -204,7 +204,7 @@ function updateChapters(p) {
   const when = new Date(sky.time);
   const hour = formatDate(sky.time, tz, { hour: '2-digit', minute: '2-digit', hour12: false }).replace(':', '.');
   $('#sky-chart').innerHTML = skyChart({ date: when, lat: sky.lat, lon: sky.lon });
-  $('#sky-caption').textContent = `The real sky above ${sky.place} at ${hour} ${config.timezoneLabel} on ${formatDate(sky.time, tz, { day: 'numeric', month: 'long', year: 'numeric' })}, the night we become husband and wife.`;
+  $('#sky-caption').textContent = `Langit sesungguhnya di atas ${sky.place} pada ${formatDate(sky.time, tz, { day: 'numeric', month: 'long', year: 'numeric' })} pukul ${hour} ${config.timezoneLabel}, di hari kami menjadi suami istri.`;
   if (reducedMotion) return;
 
   // The constellations draw themselves the first time the chart comes into view
@@ -249,7 +249,7 @@ function updateChapters(p) {
       $('#countdown-grid').hidden = true;
       const done = $('#countdown-done');
       done.hidden = false;
-      done.textContent = diff > -864e5 ? 'Today is the day! 🤍' : 'Happily married, Alhamdulillah 🤍';
+      done.textContent = diff > -864e5 ? 'Hari bahagia itu telah tiba 🤍' : 'Alhamdulillah, kami telah menikah 🤍';
       return;
     }
     const v = {
@@ -276,7 +276,7 @@ const queueRefresh = () => {
   refreshQueued = setTimeout(() => ScrollTrigger.refresh(), 250);
 };
 
-initGallery(config.gallery?.length ? config.gallery.map(photo) : photos, { onLayoutChange: queueRefresh });
+initGallery(config.gallery.map(photo), { onLayoutChange: queueRefresh });
 initRsvp({ endpoint: config.rsvp.endpoint, guestName, maxGuests: config.rsvp.maxGuests, onLayoutChange: queueRefresh });
 
 // ===================================================================
@@ -284,10 +284,11 @@ initRsvp({ endpoint: config.rsvp.endpoint, guestName, maxGuests: config.rsvp.max
 // ===================================================================
 const music = (() => {
   const player = $('#player');
-  const tracks = (config.music?.tracks || (config.music?.src ? [{ src: config.music.src }] : [])).map((t, i) => ({
-    title: t.title || `Song ${i + 1}`,
+  const tracks = config.music.tracks.map((t, i) => ({
+    title: t.title || `Lagu ${i + 1}`,
     artist: t.artist || '',
     src: t.src,
+    opening: Boolean(t.opening),
     broken: false,
   }));
   if (!tracks.length) return { play() {} };
@@ -359,11 +360,11 @@ const music = (() => {
   });
   audio.addEventListener('play', () => {
     player.classList.add('is-playing');
-    playBtns.forEach((btn) => btn.setAttribute('aria-label', 'Pause music'));
+    playBtns.forEach((btn) => btn.setAttribute('aria-label', 'Jeda musik'));
   });
   audio.addEventListener('pause', () => {
     player.classList.remove('is-playing');
-    playBtns.forEach((btn) => btn.setAttribute('aria-label', 'Play music'));
+    playBtns.forEach((btn) => btn.setAttribute('aria-label', 'Putar musik'));
   });
   audio.addEventListener('ended', () => (tracks.length > 1 ? step(1) : start()));
   audio.addEventListener('loadedmetadata', () => ($('#player-duration').textContent = fmt(audio.duration)));
@@ -430,7 +431,7 @@ const music = (() => {
     else if (wanted) audio.play().catch(() => {});
   });
 
-  load(0);
+  load(Math.max(0, tracks.findIndex((t) => t.opening)));
   return {
     play() {
       player.hidden = false;

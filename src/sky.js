@@ -119,7 +119,7 @@ const LABELS = ['Sirius', 'Canopus', 'Betelgeuse', 'Rigel', 'Aldebaran', 'Capell
 const RAD = Math.PI / 180;
 
 /** Altitude and azimuth (degrees, azimuth from north through east) of every star. */
-export function skyAt(date, lat, lon) {
+function skyAt(date, lat, lon) {
   const jd = date.getTime() / 864e5 + 2440587.5;
   const gmst = 280.46061837 + 360.98564736629 * (jd - 2451545);
   const lst = (((gmst + lon) % 360) + 360) % 360;
@@ -154,10 +154,10 @@ export function skyChart({ date, lat, lon }) {
     .map((a) => `<circle class="sky__grid" r="${f((R * (90 - a)) / 90)}" />`)
     .join('');
   const compass = [
-    ['N', 0, -R - 22],
-    ['E', -R - 22, 0],
+    ['U', 0, -R - 22],
+    ['T', -R - 22, 0],
     ['S', 0, R + 22],
-    ['W', R + 22, 0],
+    ['B', R + 22, 0],
   ]
     .map(([t, x, y]) => `<text class="sky__compass" x="${x}" y="${y}">${t}</text>`)
     .join('');
@@ -189,7 +189,7 @@ export function skyChart({ date, lat, lon }) {
     })
     .join('');
 
-  return `<svg class="sky__svg" viewBox="-500 -500 1000 1000" role="img" aria-label="Star chart of the night sky">
+  return `<svg class="sky__svg" viewBox="-500 -500 1000 1000" role="img" aria-label="Peta bintang langit malam">
   <defs>
     <radialGradient id="sky-fill" r=".5"><stop offset="0" stop-color="#16214a" stop-opacity=".55"/><stop offset="1" stop-color="#0a1130" stop-opacity=".2"/></radialGradient>
     <radialGradient id="sky-glow" r=".5"><stop offset="0" stop-color="#f3dca8" stop-opacity=".5"/><stop offset="1" stop-color="#f3dca8" stop-opacity="0"/></radialGradient>

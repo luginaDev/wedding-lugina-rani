@@ -20,7 +20,6 @@
   --fs-small: 0.875rem;
   --fs-body: 1.0625rem;
   --fs-lead: clamp(1rem, 2.35svh, 1.1875rem);
-  --fs-h3: 1.625rem;
   --fs-title: clamp(2.25rem, min(10vw, 7.5svh), 4.25rem);
   --fs-names: clamp(3.5rem, min(24vw, 13svh), 11rem);
 
@@ -678,9 +677,6 @@ h3,
   font-family: var(--sans);
   fill: var(--mist);
 }
-.sky__label {
-  letter-spacing: 0.02em;
-}
 .sky__compass {
   font-size: 32px;
   text-anchor: middle;
@@ -688,6 +684,7 @@ h3,
 }
 .sky__label {
   font-size: 36px;
+  letter-spacing: 0.02em;
 }
 .sky__line {
   stroke: var(--star);
@@ -774,8 +771,13 @@ h3,
   object-fit: cover;
   /* full-body portraits: frame head and shoulders */
   object-position: 50% 0%;
-  transform: scale(1.55);
+  transform: scale(1.6);
   transform-origin: 50% 18%;
+}
+/* wider and to the right: same size as the groom, and the clay jug shows */
+.person--bride .person__portrait img {
+  transform: scale(1.17);
+  transform-origin: 100% 28%;
 }
 .person__nick {
   margin: clamp(0.6rem, 2svh, 1.4rem) 0 0.3rem;
@@ -935,6 +937,7 @@ h3,
   color: var(--star);
 }
 .chapter__title {
+  text-wrap: balance;
   margin: 0 0 0.6rem;
   font-size: clamp(1.9rem, 7vw, 2.75rem);
   font-weight: 400;
@@ -962,11 +965,14 @@ h3,
 .no3d .chapter__photo {
   width: 100%;
   height: auto;
-  aspect-ratio: 4 / 5;
+  max-width: 24rem;
+  margin: 0 auto;
+  aspect-ratio: 1;
   object-fit: cover;
-  border-radius: 100vw 100vw 3px 3px;
-  outline: 1px solid rgba(233, 207, 154, 0.6);
-  outline-offset: 6px;
+  object-position: 50% 45%;
+  border-radius: 50%;
+  border: 8px solid #ecdcb8;
+  box-shadow: 0 0 45px rgba(233, 207, 154, 0.3);
 }
 @media (min-width: 760px) {
   .no3d .chapter {
@@ -1212,9 +1218,6 @@ h3,
 .field textarea:focus {
   border-bottom-color: var(--star);
 }
-.field--choice legend {
-  margin-bottom: 0.5rem;
-}
 .field--choice {
   display: flex;
   flex-wrap: wrap;
@@ -1222,6 +1225,7 @@ h3,
 }
 .field--choice legend {
   width: 100%;
+  margin-bottom: 0.5rem;
 }
 .choice {
   display: block;
@@ -1569,8 +1573,6 @@ h3,
 .closing__names {
   margin-top: clamp(1rem, 4svh, 3rem);
   font-size: clamp(2.4rem, min(13vw, 6.4svh), 6.5rem);
-}
-.closing__names {
   display: grid;
   justify-items: center;
 }
@@ -1616,9 +1618,8 @@ h3,
   padding: 3px;
   border: 1px solid var(--rule-strong);
   border-radius: 999px;
-  background: rgba(6, 11, 30, 0.6);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  /* no backdrop blur: it would be recomputed on every frame of the 3D scene */
+  background: rgba(6, 11, 30, 0.82);
 }
 .player button {
   display: grid;
@@ -1722,9 +1723,7 @@ h3,
   padding: 1.25rem 1.25rem 0.75rem;
   border: 1px solid var(--rule-strong);
   border-radius: 1.25rem;
-  background: rgba(9, 14, 36, 0.88);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
+  background: rgba(9, 14, 36, 0.96);
   box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.8);
   transform-origin: top right;
   animation: panel-in 0.35s var(--ease);

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createPlanet, createGalaxy } from './space.js';
-import { createStargate } from './stargate.js';
+import { createMoonframe } from './moonframe.js';
 
 const HERO_Z = 6;
 const FIRST_FRAME_Z = -9;
@@ -29,7 +29,7 @@ export function createScene(canvas, { framePhotos, quality, scroll }) {
     antialias: high,
     powerPreference: 'high-performance',
   });
-  let maxDpr = high ? 1.75 : 1.35;
+  let maxDpr = high ? 2 : 1.75; // high enough for crisp photos; lowered below if the device struggles
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, maxDpr));
   renderer.setClearColor(0x000000, 0);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -41,7 +41,9 @@ export function createScene(canvas, { framePhotos, quality, scroll }) {
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 160);
 
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  const room = new RoomEnvironment();
+  scene.environment = pmrem.fromScene(room, 0.04).texture;
+  room.dispose();
   pmrem.dispose();
 
   // Lit from the upper left so the planets get a dramatic day/night edge
@@ -99,7 +101,14 @@ export function createScene(canvas, { framePhotos, quality, scroll }) {
   // ---------------- Photo frames ----------------
   const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const frames = framePhotos.map((photo, index) => {
-    const frame = createStargate({ photo, index, count: framePhotos.length, glowTexture, anisotropy: maxAniso });
+    const frame = createMoonframe({
+      photo,
+      index,
+      count: framePhotos.length,
+      size: high ? 1024 : 768, // phones show it at about 500 px
+      anisotropy: maxAniso,
+      upload: (tex) => renderer.initTexture(tex),
+    });
     scene.add(frame.group);
     return frame;
   });
@@ -188,14 +197,15 @@ export function createScene(canvas, { framePhotos, quality, scroll }) {
         f.baseY = 0.82;
         f.group.position.set(0, f.baseY, z);
         f.group.rotation.set(0, 0, 0);
-        f.fit(1.14, 1.5);
+        f.setRadius(0.6);
         stations[i + 1].pos.set(0, 0.25, z + dist);
         stations[i + 1].look.set(0, 0.25, z);
       } else {
         f.baseY = 0.05;
-        f.group.position.set(side * 1.05, f.baseY, z);
+        f.group.position.set(side * 1.22, f.baseY, z);
         f.group.rotation.set(0, -side * 0.22, 0);
-        f.fit(1.6, 1.9);
+        // squarer screens (tablets) leave less room beside the text
+        f.setRadius(0.82 * THREE.MathUtils.clamp(camera.aspect / 1.75, 0.6, 1));
         stations[i + 1].pos.set(side * 0.25, 0, z + dist);
         stations[i + 1].look.set(side * 0.55, 0, z);
       }
@@ -215,7 +225,7 @@ export function createScene(canvas, { framePhotos, quality, scroll }) {
       pre.pos.set(0, 0.2, HERO_Z - 2.6);
       pre.look.set(0, 0.2, 0);
       emeraldPlanet.group.position.set(-3, 7.6, FIRST_FRAME_Z - 1.5 * FRAME_SPACING);
-      moon.group.position.set(2.1, 3.5, FIRST_FRAME_Z - 3.5 * FRAME_SPACING);
+      moon.group.position.set(2.6, 4.1, FIRST_FRAME_Z - 3.5 * FRAME_SPACING);
     } else {
       // far upper right, so it frames the star chart instead of covering it
       goldPlanet.group.position.set(13.5, 5.2, -15);
@@ -301,7 +311,16 @@ export function createScene(canvas, { framePhotos, quality, scroll }) {
     targetLook.lerpVectors(stations[k].look, stations[k + 1].look, e);
   }
 
-  function tick() {
+  let lastFrame = 0;
+  const page = document.documentElement.classList;
+
+  function tick(now) {
+    // 60 frames a second is plenty: saves battery on 120 Hz screens
+    if (now - lastFrame < 10) return;
+    lastFrame = now;
+    // the photo viewer covers the page, so the scene can rest
+    if (page.contains('is-modal')) return;
+
     timer.update();
     const dt = Math.min(timer.getDelta(), 0.1);
     const t = timer.getElapsed();
@@ -338,7 +357,7 @@ export function createScene(canvas, { framePhotos, quality, scroll }) {
       const ahead = camera.position.z - f.group.position.z;
       // fade in from the dark ahead, and dissolve before the camera glides through it
       const alpha = storyAlpha * (1 - THREE.MathUtils.smoothstep(ahead, 5.5, 9.5)) * THREE.MathUtils.smoothstep(ahead, frameDist * 0.55, frameDist * 0.92);
-      // the constellation is traced on the way in and complete on arrival
+      // the moon waxes on the way in and reaches its phase on arrival
       f.update(t, alpha, 1 - THREE.MathUtils.smoothstep(ahead, frameDist + 0.02, frameDist + 2.6));
       f.group.position.y = f.baseY + Math.sin(t * 0.8 + f.index * 1.7) * 0.04;
     }
@@ -361,8 +380,8 @@ export function createScene(canvas, { framePhotos, quality, scroll }) {
       if (perfFrames > 60) perfTime += dt;
       if (perfFrames === 210) {
         const avg = perfTime / 150;
-        // stay above 1.25 (sharp photos) unless it is really slow
-        const next = avg > 1 / 22 ? 1 : avg > 1 / 38 ? Math.max(1.25, maxDpr - 0.3) : maxDpr;
+        // stay at 1.4 or above (sharp photos) unless it is really slow
+        const next = avg > 1 / 22 ? 1 : avg > 1 / 38 ? Math.min(maxDpr, Math.max(1.4, maxDpr - 0.3)) : maxDpr;
         if (next < maxDpr) {
           maxDpr = next;
           renderer.setPixelRatio(Math.min(window.devicePixelRatio, maxDpr));
@@ -373,6 +392,9 @@ export function createScene(canvas, { framePhotos, quality, scroll }) {
       }
     }
   }
+
+  // Prepare every shader while the envelope is still on screen
+  renderer.compileAsync(scene, camera).catch(() => {});
 
   timer.connect(document);
   renderer.setAnimationLoop(tick);

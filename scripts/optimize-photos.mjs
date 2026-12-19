@@ -37,7 +37,7 @@ function vignette(w, h) {
 async function gradeLarge(input) {
   const resized = await sharp(input)
     .rotate()
-    .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
+    .resize({ width: 2100, height: 2100, fit: 'inside', withoutEnlargement: true })
     .toBuffer({ resolveWithObject: true });
   const { width, height } = resized.info;
   return sharp(resized.data)
@@ -58,7 +58,7 @@ for (const [i, file] of files.entries()) {
   first ??= graded;
   const large = await sharp(graded).webp({ quality: 84 }).toFile(path.join(OUT, `${name}.webp`));
   const small = await sharp(graded)
-    .resize({ width: 720, height: 720, fit: 'inside', withoutEnlargement: true })
+    .resize({ width: 1080, height: 1080, fit: 'inside', withoutEnlargement: true })
     .webp({ quality: 78 })
     .toFile(path.join(OUT, `${name}-sm.webp`));
   manifest.push({ file: name, w: large.width, h: large.height });

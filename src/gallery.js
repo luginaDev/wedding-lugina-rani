@@ -5,8 +5,8 @@ export function initGallery(photos, { onLayoutChange }) {
   grid.innerHTML = photos
     .map(
       (p, i) => `
-      <button class="gallery__item reveal" type="button" data-index="${i}" aria-label="Open photo ${p.number}">
-        <img src="${p.small}" width="${p.width}" height="${p.height}" alt="Lugina and Rani — photo ${p.number}" loading="lazy" decoding="async" />
+      <button class="gallery__item reveal" type="button" data-index="${i}" aria-label="Buka foto ${p.number}">
+        <img src="${p.small}" width="${p.width}" height="${p.height}" alt="Lugina dan Rani, foto ${p.number}" loading="lazy" decoding="async" />
       </button>`,
     )
     .join('');
@@ -24,7 +24,7 @@ export function initGallery(photos, { onLayoutChange }) {
     current = (i + photos.length) % photos.length;
     const p = photos[current];
     img.src = p.full;
-    img.alt = `Lugina and Rani — photo ${p.number}`;
+    img.alt = `Lugina dan Rani, foto ${p.number}`;
     counter.textContent = `${current + 1} / ${photos.length}`;
     // warm up the neighbours
     [current + 1, current - 1].forEach((n) => {

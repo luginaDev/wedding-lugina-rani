@@ -38,9 +38,9 @@ function paletteLookup(stops) {
 }
 
 /** Banded gas-giant style texture, seamless around the sphere. */
-function bandedTexture(palette, bands, seed, width) {
-  const w = width;
-  const h = width / 2;
+function bandedTexture(palette, bands, seed) {
+  const w = 512; // soft bands seen from afar: more pixels would only slow down loading
+  const h = w / 2;
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
@@ -105,7 +105,7 @@ export function createPlanet({ radius, palette, bands = 6, seed = 1, ring = fals
   const seg = high ? 64 : 40;
   // No fog: far planets would turn into dark discs. They fade in by distance instead.
   const bodyMat = new THREE.MeshStandardMaterial({
-    map: bandedTexture(palette, bands, seed, high ? 1024 : 512),
+    map: bandedTexture(palette, bands, seed),
     roughness: 1,
     metalness: 0,
     envMapIntensity: 0.12,

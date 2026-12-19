@@ -5,15 +5,15 @@ const PAGE_SIZE = 6;
 
 const DEMO_WISHES = [
   {
-    name: 'Demo Guest',
+    name: 'Tamu Contoh',
     attendance: 'Attending',
-    message: 'Congratulations Lugina & Rani! May your marriage be filled with sakinah, mawaddah, warahmah. 🤍',
+    message: 'Selamat Lugina & Rani! Semoga menjadi keluarga yang sakinah, mawaddah, warahmah. 🤍',
     time: '2026-10-30T10:00:00+07:00',
   },
   {
-    name: 'Campus Friends',
+    name: 'Teman Kampus',
     attendance: 'Attending',
-    message: 'From the same campus to the same path forever. So happy for you both!',
+    message: 'Dari satu kampus ke satu tujuan. Ikut bahagia untuk kalian berdua!',
     time: '2026-10-29T19:30:00+07:00',
   },
 ];
@@ -26,7 +26,7 @@ export function initRsvp({ endpoint, guestName, maxGuests, onLayoutChange }) {
   const guestsField = $('#guests-field');
   const select = form.elements.guests;
 
-  select.innerHTML = Array.from({ length: maxGuests }, (_, i) => `<option value="${i + 1}">${i + 1} ${i ? 'people' : 'person'}</option>`).join('');
+  select.innerHTML = Array.from({ length: maxGuests }, (_, i) => `<option value="${i + 1}">${i + 1} orang</option>`).join('');
   if (guestName) form.elements.name.value = guestName;
   if (!endpoint) $('#rsvp-demo').hidden = false;
 
@@ -49,7 +49,7 @@ export function initRsvp({ endpoint, guestName, maxGuests, onLayoutChange }) {
         name.textContent = w.name;
         const badge = document.createElement('span');
         badge.className = `wish__badge ${w.attendance === 'Attending' ? 'is-yes' : 'is-no'}`;
-        badge.textContent = w.attendance === 'Attending' ? 'Attending' : 'Not attending';
+        badge.textContent = w.attendance === 'Attending' ? 'Hadir' : 'Tidak hadir';
         head.append(name, badge);
         const msg = document.createElement('p');
         msg.textContent = w.message;
@@ -94,8 +94,8 @@ export function initRsvp({ endpoint, guestName, maxGuests, onLayoutChange }) {
       guests: fd.get('attendance') === 'Attending' ? fd.get('guests') : '0',
       message: String(fd.get('message') || '').trim(),
     };
-    if (!data.name) return toast('Please write your name 🙏');
-    if (!data.attendance) return toast('Please let us know if you can attend');
+    if (!data.name) return toast('Mohon isi nama terlebih dahulu 🙏');
+    if (!data.attendance) return toast('Mohon pilih hadir atau tidak hadir');
 
     const btn = form.querySelector('button[type="submit"]');
     btn.disabled = true;
@@ -110,12 +110,12 @@ export function initRsvp({ endpoint, guestName, maxGuests, onLayoutChange }) {
         if (data.message) local.unshift({ ...data, time: new Date().toISOString() });
         localStorage.setItem(LOCAL_KEY, JSON.stringify(local));
       }
-      toast(`Thank you, ${data.name}! 🤍`);
+      toast(`Terima kasih, ${data.name}! 🤍`);
       form.elements.message.value = '';
       await load();
     } catch (err) {
       console.error(err);
-      toast('Sorry, something went wrong. Please try again.');
+      toast('Konfirmasi belum terkirim. Periksa koneksi internet, lalu coba lagi.');
     } finally {
       btn.disabled = false;
       btn.classList.remove('is-loading');
