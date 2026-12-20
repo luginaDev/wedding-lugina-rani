@@ -69,7 +69,7 @@ export const config = {
   // Where both events take place. Shown once under the schedule, and on the
   // last page as a map that opens Google Maps. lat/lon place the map's pin.
   venue: {
-    name: { id: 'Kediaman Rani Rantika', en: 'The Home of Rani Rantika' },
+    name: { id: 'Kediaman Keluarga Mempelai Wanita', en: 'The Home of the Bride’s Family' },
     address: {
       id: 'Dusun Rambut Kasih RT 003/RW 003, Desa Gumulung Tonggoh, Kecamatan Greged, Kabupaten Cirebon',
       en: 'Dusun Rambut Kasih RT 003/RW 003, Gumulung Tonggoh Village, Greged District, Cirebon Regency',
