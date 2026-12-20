@@ -294,3 +294,87 @@ export function createGalaxy({ count, radius = 16, pixelRatio = 1 }) {
     },
   };
 }
+
+/**
+ * A comet that falls across the view: a glowing head with a long golden tail.
+ * It hangs on the camera, `distance` away, so it passes behind the story photos.
+ */
+export function createComet(glowTexture) {
+  const group = new THREE.Group();
+  group.visible = false;
+
+  const tailMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: { uOpacity: { value: 0 } },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uOpacity;
+      varying vec2 vUv;
+      void main() {
+        float along = vUv.x; // 0 at the head, 1 at the end of the tail
+        float across = abs(vUv.y - 0.5) * 2.0;
+        float core = exp(-pow(across / 0.07, 2.0)) * pow(1.0 - along, 1.6);
+        float veil = exp(-pow(across / mix(0.12, 0.42, along), 2.0)) * pow(1.0 - along, 2.4) * 0.45;
+        vec3 col = mix(vec3(1.0, 0.97, 0.9), vec3(0.95, 0.7, 0.36), smoothstep(0.0, 0.6, along));
+        gl_FragColor = vec4(col, (core + veil) * uOpacity);
+      }
+    `,
+  });
+  const tailShape = new THREE.PlaneGeometry(1, 1).translate(0.5, 0, 0);
+  const tail = new THREE.Mesh(tailShape, tailMat);
+  tail.frustumCulled = false;
+
+  const glow = (color, size) => {
+    const s = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: glowTexture, color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }),
+    );
+    s.scale.set(size, size, 1);
+    return s;
+  };
+  const halo = glow(0xf0c070, 0.62);
+  const core = glow(0xffffff, 0.2);
+  group.add(tail, halo, core);
+
+  const DURATION = 2.1; // seconds
+  let age = Infinity;
+  let side = 1;
+
+  return {
+    group,
+    /** side 1: falls from the right to the left, -1: the other way round */
+    launch(from) {
+      side = from;
+      age = 0;
+    },
+    update(dt, camera, distance) {
+      age += dt;
+      const p = age / DURATION;
+      group.visible = p < 1;
+      if (!group.visible) return;
+      const h = distance * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      const w = h * camera.aspect;
+      // from the top edge, over the moon, down to the far side (above the text)
+      const portrait = camera.aspect < 1;
+      const x0 = side * 0.8 * w;
+      const y0 = 1.12 * h;
+      const dx = -side * (portrait ? 2.05 : 1.6) * w;
+      const dy = -(portrait ? 0.72 : 0.78) * h;
+      const t = p * (0.75 + 0.25 * p); // picks up a little speed as it falls
+      group.position.set(x0 + dx * t, y0 + dy * t, -distance);
+      tail.rotation.z = Math.atan2(-dy, -dx);
+      tail.scale.set((portrait ? 1.5 : 0.75) * w * Math.min(1, 0.3 + p * 2), 0.34, 1);
+      const alpha = THREE.MathUtils.smoothstep(p, 0, 0.12) * (1 - THREE.MathUtils.smoothstep(p, 0.65, 1));
+      tailMat.uniforms.uOpacity.value = alpha;
+      halo.material.opacity = 0.75 * alpha;
+      core.material.opacity = alpha;
+    },
+  };
+}

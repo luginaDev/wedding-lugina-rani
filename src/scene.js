@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createPlanet, createGalaxy } from './space.js';
+import { createPlanet, createGalaxy, createComet } from './space.js';
 import { createMoonframe } from './moonframe.js';
 
 const HERO_Z = 6;
@@ -19,7 +19,7 @@ const GALAXY_TILT = 1.1;
  * floating photo frames (love story) and a spiral galaxy at the end.
  * Driven by `scroll` = { hero, pre, story, outro }, each 0..1.
  */
-export function createScene(canvas, { framePhotos, quality, scroll }) {
+export function createScene(canvas, { framePhotos, quality, scroll, comets }) {
   const high = quality === 'high';
   const coarse = matchMedia('(pointer: coarse)').matches;
 
@@ -162,6 +162,29 @@ export function createScene(canvas, { framePhotos, quality, scroll }) {
     scene.add(s);
     return s;
   });
+
+  // A comet falls on arrival at each story chapter, and again while the guest stays
+  const comet = createComet(glowTexture);
+  camera.add(comet.group);
+  scene.add(camera);
+  let cometChapter = 0; // 1..n, 0 = between chapters
+  let cometWait = 0;
+
+  function updateComet(dt) {
+    const s = clamp01(scroll.story) * (frames.length + 1);
+    const nearest = Math.round(s);
+    const there = scroll.outro <= 0 && nearest >= 1 && nearest <= frames.length && Math.abs(s - nearest) < 0.2;
+    const chapter = there ? nearest : 0;
+    if (chapter !== cometChapter) {
+      cometChapter = chapter;
+      cometWait = 0.7; // let the camera settle first
+    }
+    if (chapter && (cometWait -= dt) <= 0) {
+      comet.launch(chapter % 2 ? 1 : -1);
+      cometWait = 6.5;
+    }
+    comet.update(dt, camera, frameDist + 1.6);
+  }
 
   // Camera detours: glance at the golden planet before the story, then fly to the galaxy after it
   const pre = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
@@ -362,6 +385,7 @@ export function createScene(canvas, { framePhotos, quality, scroll }) {
       f.group.position.y = f.baseY + Math.sin(t * 0.8 + f.index * 1.7) * 0.04;
     }
 
+    if (comets) updateComet(dt);
     for (const p of planets) p.update(dt, camera);
     galaxy.update(dt);
     const near = smoother(clamp01(scroll.outro));

@@ -468,7 +468,7 @@ if (mode !== 'off') {
         const p = photo(c.photo);
         return { src: p.full, crop: c.crop };
       });
-      scene = createScene($('#scene'), { framePhotos, quality: mode, scroll });
+      scene = createScene($('#scene'), { framePhotos, quality: mode, scroll, comets: !reducedMotion });
       if (!root.classList.contains('is-locked-cover')) scene.intro();
     })
     .catch((err) => {
