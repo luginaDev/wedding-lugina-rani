@@ -2,7 +2,7 @@
 
 A 3D wedding invitation website. It is fully static (plain HTML, CSS and JavaScript, built with Vite), so it is hosted for free on GitHub Pages.
 
-**Live site:** https://luginadev.github.io/wedding-lugina-rani/
+**Live site:** https://luorra.com/
 
 ## Run it on your laptop
 
@@ -111,6 +111,6 @@ git push
 
 To send the invitations, open `/kirim.html` (paste the guest list, then send one by one through WhatsApp or Instagram; the list stays in your browser).
 
-Guest links look like this: `https://luginadev.github.io/wedding-lugina-rani/?to=Budi%20Santoso` (`%20` = space). Add `&lang=en` for guests who should see it in English first.
+Guest links look like this: `https://luorra.com/?to=Budi%20Santoso` (`%20` = space). Add `&lang=en` for guests who should see it in English first.
 
 If the site ever moves to another address, update `og:image` and `og:url` in `index.html` too. WhatsApp needs the full URL to show the photo preview.
