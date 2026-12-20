@@ -39,7 +39,7 @@
       <p>Daftar tamu hanya tersimpan di browser ini, tidak dikirim ke mana pun.</p>
 
       <h2>1. Daftar Tamu</h2>
-      <p>Satu baris satu tamu: nama, koma, lalu tujuannya. Nama ini yang tampil di amplop undangan.</p>
+      <p>Satu baris satu tamu: nama, koma, lalu tujuannya. Nama ini yang tampil di amplop undangan. Bisa juga langsung tempel kolom nama dan nomor dari Excel.</p>
       <pre>Budi Santoso, 081234567890
 Siti Aminah, @siti.aminah
 Pak Joko &amp; Keluarga, titip Andi 081298765432</pre>
@@ -111,12 +111,27 @@ beserta keluarga besar`;
 
       // 0812…, +62 812…, 62812… and 812… all become 62812…
       function phone(text) {
+        if (/\de\+?\d/i.test(text)) return ''; // Excel shortened it to 8.12E+11, so digits are missing
         const n = text.replace(/\D/g, '').replace(/^0/, '62').replace(/^8/, '628');
         return /^62\d{8,13}$/.test(n) || (/^\s*\+/.test(text) && n.length >= 8) ? n : '';
       }
       const link = (name) => LIVE + '?to=' + encodeURIComponent(name);
       const plain = (text) => text.replace(/\*/g, '');
       const fill = (name) => $('message').value.replaceAll('{nama}', () => name).replaceAll('{link}', () => link(name));
+
+      // A row pasted from Excel has tabs between its cells. Other columns, such as
+      // a row number or a status, are ignored. Returns null for a header row.
+      function excelRow(line) {
+        const cells = line.split('\t').map((c) => c.trim()).filter(Boolean);
+        const isTarget = (c) => /^@[\w.]+$/.test(c) || /^titip\s.*\d/i.test(c) || (!/[a-z]/i.test(c) && phone(c) && (c.startsWith('+') || phone(c).startsWith('628')));
+        const target = cells.find(isTarget);
+        const at = cells.findIndex((c) => c !== target && /\p{L}/u.test(c) && !/\de\+?\d/i.test(c));
+        const name = cells[at] ?? '';
+        if (!target && /^(nm_kry|name|nama( tamu| lengkap)?)$/i.test(name)) return null;
+        // a wrong number next to the name is kept, so the list can point it out
+        const beside = cells[at + 1] ?? '';
+        return { name, to: target ?? (/[\d@]/.test(beside) ? beside : '') };
+      }
 
       function parse() {
         const list = [];
@@ -127,8 +142,11 @@ beserta keluarga besar`;
           const line = raw.trim();
           if (!line) continue;
           const cut = line.lastIndexOf(','); // names may hold commas, as in "Budi, S.Kom, 0812…"
-          const name = (cut < 0 ? line : line.slice(0, cut)).trim();
-          const to = cut < 0 ? '' : line.slice(cut + 1).trim();
+          const guest = raw.includes('\t')
+            ? excelRow(raw)
+            : { name: (cut < 0 ? line : line.slice(0, cut)).trim(), to: cut < 0 ? '' : line.slice(cut + 1).trim() };
+          if (!guest) continue;
+          const { name, to } = guest;
           const via = to.match(/^titip\s+(.*?)\s*(\+?\d[\d\s-]*)$/i);
           if (!name) list.push({ bad: true, title: line, note: 'Namanya belum ada' });
           else if (name.length > 60) list.push({ bad: true, title: name, note: 'Nama terlalu panjang, maksimal 60 huruf' });
