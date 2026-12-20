@@ -318,7 +318,7 @@ export function createScene(canvas, { framePhotos, quality, scroll }) {
     // 60 frames a second is plenty: saves battery on 120 Hz screens
     if (now - lastFrame < 10) return;
     lastFrame = now;
-    // the photo viewer covers the page, so the scene can rest
+    // the photo viewer covers the page: the scene can rest
     if (page.contains('is-modal')) return;
 
     timer.update();

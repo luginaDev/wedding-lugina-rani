@@ -1,4 +1,5 @@
-import { $, timeAgo, toast } from './utils.js';
+import { $, toast } from './utils.js';
+import { ui, timeAgo, onLanguage } from './i18n.js';
 
 const LOCAL_KEY = 'lr-wedding-wishes';
 const PAGE_SIZE = 6;
@@ -18,6 +19,48 @@ const DEMO_WISHES = [
   },
 ];
 
+/**
+ * On phones the on-screen keyboard covers the lower half of the page. While a
+ * guest is typing, the page-by-page snapping rests and the field moves to the
+ * top of whatever part of the screen is still visible.
+ */
+function keepAboveKeyboard(form) {
+  const view = window.visualViewport;
+  if (!view || !matchMedia('(pointer: coarse)').matches) return;
+  const page = document.documentElement.classList;
+  const isText = (el) => el?.matches('input[type="text"], textarea') && form.contains(el);
+  let field = null;
+  let keyboardOpen = false;
+
+  function place() {
+    if (!field) return;
+    const top = field.getBoundingClientRect().top - view.offsetTop;
+    window.scrollBy({ top: top - 24, behavior: 'instant' });
+  }
+  function release() {
+    field = null;
+    keyboardOpen = false;
+    page.remove('is-typing');
+  }
+
+  form.addEventListener('focusin', (e) => {
+    if (!isText(e.target)) return;
+    field = e.target.closest('.field');
+    page.add('is-typing');
+    setTimeout(place, 350); // in case the keyboard was already open
+  });
+  form.addEventListener('focusout', () => {
+    setTimeout(() => !isText(document.activeElement) && release(), 300);
+  });
+  view.addEventListener('resize', () => {
+    if (!field) return;
+    const covered = window.innerHeight - view.height > 120;
+    if (keyboardOpen && !covered) return release(); // closed with the back button
+    keyboardOpen = covered;
+    place();
+  });
+}
+
 export function initRsvp({ endpoint, guestName, maxGuests, onLayoutChange }) {
   const form = $('#rsvp-form');
   const list = $('#wishes-list');
@@ -26,9 +69,10 @@ export function initRsvp({ endpoint, guestName, maxGuests, onLayoutChange }) {
   const guestsField = $('#guests-field');
   const select = form.elements.guests;
 
-  select.innerHTML = Array.from({ length: maxGuests }, (_, i) => `<option value="${i + 1}">${i + 1} orang</option>`).join('');
+  select.replaceChildren(...Array.from({ length: maxGuests }, (_, i) => new Option('', i + 1)));
   if (guestName) form.elements.name.value = guestName;
   if (!endpoint) $('#rsvp-demo').hidden = false;
+  keepAboveKeyboard(form);
 
   form.addEventListener('change', () => {
     guestsField.hidden = form.elements.attendance.value === 'Not attending';
@@ -49,7 +93,7 @@ export function initRsvp({ endpoint, guestName, maxGuests, onLayoutChange }) {
         name.textContent = w.name;
         const badge = document.createElement('span');
         badge.className = `wish__badge ${w.attendance === 'Attending' ? 'is-yes' : 'is-no'}`;
-        badge.textContent = w.attendance === 'Attending' ? 'Hadir' : 'Tidak hadir';
+        badge.textContent = ui(w.attendance === 'Attending' ? 'attending' : 'notAttending');
         head.append(name, badge);
         const msg = document.createElement('p');
         msg.textContent = w.message;
@@ -94,8 +138,8 @@ export function initRsvp({ endpoint, guestName, maxGuests, onLayoutChange }) {
       guests: fd.get('attendance') === 'Attending' ? fd.get('guests') : '0',
       message: String(fd.get('message') || '').trim(),
     };
-    if (!data.name) return toast('Mohon isi nama terlebih dahulu 🙏');
-    if (!data.attendance) return toast('Mohon pilih hadir atau tidak hadir');
+    if (!data.name) return toast(ui('needName'));
+    if (!data.attendance) return toast(ui('needAttendance'));
 
     const btn = form.querySelector('button[type="submit"]');
     btn.disabled = true;
@@ -110,17 +154,21 @@ export function initRsvp({ endpoint, guestName, maxGuests, onLayoutChange }) {
         if (data.message) local.unshift({ ...data, time: new Date().toISOString() });
         localStorage.setItem(LOCAL_KEY, JSON.stringify(local));
       }
-      toast(`Terima kasih, ${data.name}! 🤍`);
+      toast(ui('thanks', { name: data.name }));
       form.elements.message.value = '';
       await load();
     } catch (err) {
       console.error(err);
-      toast('Konfirmasi belum terkirim. Periksa koneksi internet, lalu coba lagi.');
+      toast(ui('sendFailed'));
     } finally {
       btn.disabled = false;
       btn.classList.remove('is-loading');
     }
   });
 
+  onLanguage(() => {
+    [...select.options].forEach((o, i) => (o.text = ui(i ? 'people' : 'person', { n: i + 1 })));
+    render();
+  });
   load();
 }

@@ -1,15 +1,40 @@
-import { $ } from './utils.js';
+import { $, $$ } from './utils.js';
+import { ui, onLanguage } from './i18n.js';
+
+// How each photo sits in its tile, by photo number: zoom, then the point (x%, y%)
+// it zooms in on. Keeps the people large; tapping a tile still shows the whole photo.
+const FRAMING = {
+  1: [1.04, 50, 62],
+  2: [1.04, 50, 62],
+  4: [1.3, 53, 22],
+  6: [1.12, 52, 62],
+  9: [1.5, 60, 64],
+  12: [1.3, 68, 32],
+  13: [1.1, 45, 35],
+  14: [1.1, 62, 35],
+};
+const framing = ({ number }) => {
+  const [zoom, x, y] = FRAMING[number] ?? [1, 50, 30];
+  return `--zoom: ${zoom}; --at: ${x}% ${y}%`;
+};
 
 export function initGallery(photos, { onLayoutChange }) {
   const grid = $('#gallery-grid');
   grid.innerHTML = photos
     .map(
       (p, i) => `
-      <button class="gallery__item reveal" type="button" data-index="${i}" aria-label="Buka foto ${p.number}">
-        <img src="${p.small}" width="${p.width}" height="${p.height}" alt="Lugina dan Rani, foto ${p.number}" loading="lazy" decoding="async" />
+      <button class="gallery__item reveal" type="button" data-index="${i}">
+        <img src="${p.small}" style="${framing(p)}" width="${p.width}" height="${p.height}" loading="lazy" decoding="async" />
       </button>`,
     )
     .join('');
+
+  onLanguage(() => {
+    $$('.gallery__item', grid).forEach((item, i) => {
+      item.setAttribute('aria-label', ui('openPhoto', { n: i + 1 }));
+      $('img', item).alt = ui('photoAlt', { n: i + 1 });
+    });
+  });
 
   grid.addEventListener('load', onLayoutChange, true);
 
@@ -24,7 +49,7 @@ export function initGallery(photos, { onLayoutChange }) {
     current = (i + photos.length) % photos.length;
     const p = photos[current];
     img.src = p.full;
-    img.alt = `Lugina dan Rani, foto ${p.number}`;
+    img.alt = ui('photoAlt', { n: current + 1 });
     counter.textContent = `${current + 1} / ${photos.length}`;
     // warm up the neighbours
     [current + 1, current - 1].forEach((n) => {

@@ -140,7 +140,7 @@ function skyAt(date, lat, lon) {
  * Returns the chart as an SVG string: the horizon is the rim, the zenith the centre,
  * north at the top and east on the left (as the sky looks when you lie on your back).
  */
-export function skyChart({ date, lat, lon }) {
+export function skyChart({ date, lat, lon, compass: [n, e, s, w], label }) {
   const R = 440;
   const sky = skyAt(date, lat, lon);
   const xy = ({ alt, az }) => {
@@ -154,10 +154,10 @@ export function skyChart({ date, lat, lon }) {
     .map((a) => `<circle class="sky__grid" r="${f((R * (90 - a)) / 90)}" />`)
     .join('');
   const compass = [
-    ['U', 0, -R - 22],
-    ['T', -R - 22, 0],
-    ['S', 0, R + 22],
-    ['B', R + 22, 0],
+    [n, 0, -R - 22],
+    [e, -R - 22, 0],
+    [s, 0, R + 22],
+    [w, R + 22, 0],
   ]
     .map(([t, x, y]) => `<text class="sky__compass" x="${x}" y="${y}">${t}</text>`)
     .join('');
@@ -189,7 +189,7 @@ export function skyChart({ date, lat, lon }) {
     })
     .join('');
 
-  return `<svg class="sky__svg" viewBox="-500 -500 1000 1000" role="img" aria-label="Peta bintang langit malam">
+  return `<svg class="sky__svg" viewBox="-500 -500 1000 1000" role="img" aria-label="${label}">
   <defs>
     <radialGradient id="sky-fill" r=".5"><stop offset="0" stop-color="#16214a" stop-opacity=".55"/><stop offset="1" stop-color="#0a1130" stop-opacity=".2"/></radialGradient>
     <radialGradient id="sky-glow" r=".5"><stop offset="0" stop-color="#f3dca8" stop-opacity=".5"/><stop offset="1" stop-color="#f3dca8" stop-opacity="0"/></radialGradient>

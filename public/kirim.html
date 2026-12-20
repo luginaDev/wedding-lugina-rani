@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="id">
+  <!-- Private helper for sending the invitations. Holds no guest data itself:
+       names and numbers stay in this browser (localStorage) and are never uploaded. -->
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Kirim Undangan</title>
+    <link rel="icon" href="favicon.svg" />
+    <style>
+      :root { color-scheme: dark; --bg: #060b1e; --card: #0e1737; --line: #2b3660; --text: #f0e9da; --soft: #a9b3d0; --gold: #e6c68a; }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.55 system-ui, sans-serif; }
+      main { max-width: 44rem; margin: 0 auto; padding: 1.5rem 1rem 7rem; }
+      h1 { margin: 0 0 0.25rem; font-size: 1.6rem; }
+      h2 { margin: 2rem 0 0.4rem; font-size: 1.1rem; }
+      p { margin: 0 0 0.75rem; color: var(--soft); }
+      textarea { display: block; width: 100%; padding: 0.8rem; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: inherit; font: inherit; resize: vertical; }
+      pre { margin: 0 0 0.75rem; padding: 0.8rem; overflow-x: auto; border-radius: 10px; background: var(--card); color: var(--gold); font: 0.9rem/1.6 ui-monospace, monospace; }
+      button { min-height: 44px; padding: 0.5rem 1rem; border: 1px solid var(--line); border-radius: 999px; background: none; color: inherit; font: inherit; cursor: pointer; }
+      button.main { border-color: transparent; background: var(--text); color: var(--bg); font-weight: 600; }
+      button:disabled { opacity: 0.45; cursor: default; }
+      :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+      ul { margin: 0; padding: 0; list-style: none; }
+      li { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; padding: 0.75rem 0; border-top: 1px solid var(--line); }
+      li > div { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+      #history li > div { flex-basis: 100%; }
+      li small { display: block; color: var(--soft); }
+      li.bad small { color: #ff9c8a; }
+      .bar { position: fixed; inset: auto 0 0; display: flex; gap: 1rem; align-items: center; justify-content: center; padding: 0.8rem 1rem calc(0.8rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--bg); }
+      input[type='search'] { display: block; width: 100%; min-height: 44px; margin-bottom: 0.6rem; padding: 0.5rem 0.8rem; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: inherit; font: inherit; }
+      #info { min-height: 1.5em; color: var(--gold); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Kirim Undangan</h1>
+      <p>Daftar tamu hanya tersimpan di browser ini, tidak dikirim ke mana pun.</p>
+
+      <h2>1. Daftar Tamu</h2>
+      <p>Satu baris satu tamu: nama, koma, lalu tujuannya. Nama ini yang tampil di amplop undangan.</p>
+      <pre>Budi Santoso, 081234567890
+Siti Aminah, @siti.aminah
+Pak Joko &amp; Keluarga, titip Andi 081298765432</pre>
+      <textarea id="guests" rows="8" spellcheck="false" aria-label="Daftar tamu"></textarea>
+
+      <h2>2. Isi Pesan</h2>
+      <p>{nama} dan {link} terisi otomatis untuk tiap tamu.</p>
+      <textarea id="message" rows="15" aria-label="Isi pesan"></textarea>
+      <p style="margin-top: 0.6rem"><button type="button" id="reset">Kembalikan Pesan Awal</button></p>
+
+      <h2>3. Kirim</h2>
+      <p>Tiap tombol membuka WhatsApp dengan pesan yang sudah terisi, kamu tinggal tekan kirim. Untuk Instagram, pesannya disalin dan profilnya dibuka: tekan Pesan/Message lalu tempel.</p>
+      <p id="info" role="status"></p>
+      <ul id="list"></ul>
+
+      <h2 id="history-title">4. Riwayat Terkirim</h2>
+      <p>Tamu tercatat di sini begitu chat-nya dibuka. Kalau pesannya ternyata tidak jadi kamu kirim, tekan Tandai Belum Terkirim supaya tamunya kembali ke daftar kirim.</p>
+      <input type="search" id="search" placeholder="Cari nama tamu" aria-label="Cari nama tamu" />
+      <p id="found" role="status"></p>
+      <ul id="history"></ul>
+      <p style="margin-top: 0.6rem"><button type="button" id="copy">Salin Riwayat</button></p>
+    </main>
+    <div class="bar"><span id="count"></span><button class="main" type="button" id="next">Kirim Berikutnya</button></div>
+
+    <script>
+      const LIVE = 'https://luginadev.github.io/wedding-lugina-rani/';
+      const DEFAULT = `Kepada Yth.
+Bapak/Ibu/Saudara/i
+*{nama}*
+di Tempat
+
+Assalamu'alaikum Warahmatullahi Wabarakatuh
+
+Tanpa mengurangi rasa hormat, perkenankan kami mengundang Bapak/Ibu/Saudara/i untuk menghadiri acara pernikahan kami:
+
+*Muhamad Lugina Nurhuda*
+&
+*Rani Rantika*
+
+Hari/Tanggal: Senin, 28 Desember 2026
+Akad: 09.00 - 10.00 WIB
+Resepsi: 10.00 WIB - selesai
+Tempat: Kediaman Rani Rantika
+
+Info lengkap, lokasi, dan konfirmasi kehadiran dapat dilihat pada undangan berikut:
+{link}
+
+Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.
+
+Mohon maaf undangan ini hanya dibagikan melalui pesan. Atas perhatiannya, kami ucapkan terima kasih.
+
+Wassalamu'alaikum Warahmatullahi Wabarakatuh
+
+Kami yang berbahagia,
+*Lugina & Rani*
+beserta keluarga besar`;
+      const $ = (id) => document.getElementById(id);
+      const read = (key, fallback) => {
+        try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+      };
+      const save = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+      // One record per guest: { key: { name, type, to, friend, time } }. Kept even
+      // when the guest is later removed from the list above.
+      const sent = read('kirim-history', {});
+      const keyOf = (type, to, name) => [type, to, name].join(':');
+      const tidy = (name) => name.trim().toLowerCase();
+      let jobs = [];
+
+      // 0812…, +62 812…, 62812… and 812… all become 62812…
+      function phone(text) {
+        const n = text.replace(/\D/g, '').replace(/^0/, '62').replace(/^8/, '628');
+        return /^62\d{8,13}$/.test(n) || (/^\s*\+/.test(text) && n.length >= 8) ? n : '';
+      }
+      const link = (name) => LIVE + '?to=' + encodeURIComponent(name);
+      const plain = (text) => text.replace(/\*/g, '');
+      const fill = (name) => $('message').value.replaceAll('{nama}', () => name).replaceAll('{link}', () => link(name));
+
+      function parse() {
+        const list = [];
+        const friends = {};
+        const seen = new Set();
+        const isNew = (key) => !seen.has(key) && seen.add(key) && !sent[key];
+        for (const raw of $('guests').value.split('\n')) {
+          const line = raw.trim();
+          if (!line) continue;
+          const cut = line.lastIndexOf(','); // names may hold commas, as in "Budi, S.Kom, 0812…"
+          const name = (cut < 0 ? line : line.slice(0, cut)).trim();
+          const to = cut < 0 ? '' : line.slice(cut + 1).trim();
+          const via = to.match(/^titip\s+(.*?)\s*(\+?\d[\d\s-]*)$/i);
+          if (!name) list.push({ bad: true, title: line, note: 'Namanya belum ada' });
+          else if (name.length > 60) list.push({ bad: true, title: name, note: 'Nama terlalu panjang, maksimal 60 huruf' });
+          else if (via && phone(via[2])) {
+            // everything entrusted to one friend goes out as one message
+            const n = phone(via[2]);
+            if (!isNew(keyOf('via', n, name))) continue;
+            if (!friends[n]) list.push((friends[n] = { type: 'via', to: n, friend: via[1] || 'teman', names: [] }));
+            friends[n].names.push(name);
+          } else if (/^@[\w.]+$/.test(to)) {
+            if (isNew(keyOf('ig', to.slice(1), name))) list.push({ type: 'ig', to: to.slice(1), names: [name] });
+          } else if (phone(to)) {
+            if (isNew(keyOf('wa', phone(to), name))) list.push({ type: 'wa', to: phone(to), names: [name] });
+          } else list.push({ bad: true, title: name, note: to ? `Tujuan "${to}" belum benar` : 'Belum ada nomor, @instagram, atau titip teman' });
+        }
+        return list;
+      }
+
+      function textFor(j) {
+        if (j.type !== 'via') return j.type === 'ig' ? plain(fill(j.names[0])) : fill(j.names[0]);
+        const many = j.names.length > 1;
+        return (
+          `Halo ${j.friend}, aku titip undangan pernikahan kami untuk ${many ? 'nama-nama berikut' : `*${j.names[0]}*`} ya. ` +
+          `Tolong teruskan ${many ? 'link masing-masing' : 'pesan di bawah'}, karena namanya sudah tertulis di undangannya. Terima kasih banyak!\n\n` +
+          (many ? j.names.map((n) => `*${n}*\n${link(n)}`).join('\n\n') : fill(j.names[0]))
+        );
+      }
+
+      async function send(j) {
+        const text = textFor(j);
+        if (j.type === 'ig') {
+          // start copying before the new tab takes the focus
+          const copying = navigator.clipboard?.writeText(text);
+          try {
+            await copying;
+            if (!copying) throw 0;
+            $('info').textContent = `Pesan untuk ${j.names[0]} sudah disalin. Tempel di chat Instagram-nya.`;
+          } catch {
+            prompt('Salin pesan ini:', text);
+          }
+          open(`https://www.instagram.com/${encodeURIComponent(j.to)}/`, '_blank', 'noopener');
+        } else {
+          open(`https://wa.me/${j.to}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+          $('info').textContent = '';
+        }
+        for (const name of j.names)
+          sent[keyOf(j.type, j.to, name)] = { name, type: j.type, to: j.to, friend: j.friend, time: Date.now() };
+        save('kirim-history', sent);
+        render();
+      }
+
+      const where = (j) => ({ wa: `WhatsApp +${j.to}`, ig: `Instagram @${j.to}`, via: `Titip ${j.friend} +${j.to}` })[j.type];
+      const when = (time) => new Date(time).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      const records = () => Object.entries(sent).sort((a, b) => b[1].time - a[1].time);
+
+      function row(title, note, buttons = []) {
+        const li = document.createElement('li');
+        const info = document.createElement('div');
+        const small = document.createElement('small');
+        info.textContent = title;
+        small.textContent = note;
+        info.append(small);
+        li.append(info);
+        for (const [label, onclick] of buttons) li.append(Object.assign(document.createElement('button'), { type: 'button', textContent: label, onclick }));
+        return li;
+      }
+
+      function render() {
+        jobs = parse();
+        const invited = new Set(Object.values(sent).map((r) => tidy(r.name)));
+        $('list').replaceChildren(
+          ...jobs.map((j) => {
+            if (j.bad) {
+              const li = row(j.title, j.note);
+              li.className = 'bad';
+              return li;
+            }
+            const again = j.names.filter((n) => invited.has(tidy(n)));
+            const note = where(j) + (again.length ? `. Perhatian: ${again.join(', ')} sudah ada di riwayat` : '');
+            return row(j.names.join(', '), note, [[j.type === 'ig' ? 'Salin & Buka IG' : 'Kirim WA', () => send(j)]]);
+          }),
+        );
+        const left = jobs.filter((j) => !j.bad).reduce((sum, j) => sum + j.names.length, 0);
+        const wrong = jobs.filter((j) => j.bad).length;
+        const done = Object.keys(sent).length;
+        $('count').textContent = `${done} terkirim, ${left} belum${wrong ? `, ${wrong} perlu dicek` : ''}`;
+        $('next').disabled = !left;
+        $('history-title').textContent = `4. Riwayat Terkirim (${done} tamu)`;
+        $('copy').disabled = !done;
+        renderHistory();
+      }
+
+      function renderHistory() {
+        const q = $('search').value.trim().toLowerCase();
+        const hits = records().filter(([, r]) => r.name.toLowerCase().includes(q));
+        $('history').replaceChildren(
+          ...hits.map(([key, r]) =>
+            row(r.name, `${where(r)}, dibuka ${when(r.time)}`, [
+              ['Tandai Belum Terkirim', () => { delete sent[key]; save('kirim-history', sent); keepInList(r); render(); }],
+              ['Kirim Lagi', () => send({ ...r, names: [r.name] })],
+            ]),
+          ),
+        );
+        const unsent = jobs.flatMap((j) => j.names ?? [j.title]).filter((n) => n.toLowerCase().includes(q));
+        $('found').textContent =
+          !q || hits.length ? (q && unsent.length ? `Belum dikirim: ${unsent.join(', ')}` : '')
+          : unsent.length ? `Ada di daftar, tapi belum dikirim: ${unsent.join(', ')}`
+          : 'Nama ini belum ada di daftar maupun riwayat, jadi belum diundang.';
+      }
+
+      // Undoing a guest whose line is gone from the list puts the line back
+      function keepInList(r) {
+        if (parse().some((j) => j.names?.includes(r.name) && j.to === r.to)) return;
+        const to = { wa: '+' + r.to, ig: '@' + r.to, via: `titip ${r.friend} +${r.to}` }[r.type];
+        $('guests').value = `${$('guests').value.trimEnd()}\n${r.name}, ${to}`.trimStart();
+        save('kirim-guests', $('guests').value);
+      }
+
+      $('guests').value = read('kirim-guests', '');
+      $('message').value = read('kirim-message', DEFAULT);
+      $('guests').addEventListener('input', () => { save('kirim-guests', $('guests').value); render(); });
+      $('message').addEventListener('input', () => save('kirim-message', $('message').value));
+      $('reset').onclick = () => { $('message').value = DEFAULT; localStorage.removeItem('kirim-message'); };
+      $('next').onclick = () => { const j = jobs.find((x) => !x.bad); if (j) send(j); };
+      $('search').addEventListener('input', renderHistory);
+      $('copy').onclick = async () => {
+        const text = records().reverse().map(([, r], i) => `${i + 1}. ${r.name}, ${where(r)}, ${when(r.time)}`).join('\n');
+        try {
+          await navigator.clipboard.writeText(text);
+          $('copy').textContent = 'Riwayat Tersalin';
+          setTimeout(() => ($('copy').textContent = 'Salin Riwayat'), 2000);
+        } catch {
+          prompt('Salin riwayat ini:', text);
+        }
+      };
+      render();
+    </script>
+  </body>
+</html>

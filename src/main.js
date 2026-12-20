@@ -5,8 +5,11 @@ import { config } from './config.js';
 import { photo } from './photos.js';
 import { initGallery } from './gallery.js';
 import { initRsvp } from './rsvp.js';
+import { initAutoplay } from './autoplay.js';
+import { initMenu } from './menu.js';
 import { skyChart } from './sky.js';
-import { $, $$, esc, clamp, copyText, toast, formatDate } from './utils.js';
+import { $, $$, esc, clamp, copyText, toast } from './utils.js';
+import { ui, tr, currentLang, onLanguage, formatDate, formatTime } from './i18n.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -28,43 +31,47 @@ let scene = null;
 // ===================================================================
 //  Content
 // ===================================================================
-const { groom, bride, timezone: tz } = config;
+const { groom, bride, venue, timezone: tz } = config;
 const firstEvent = config.events[0];
-const { venue } = config;
 
-const binds = {
+const binds = () => ({
   'groom-nick': groom.nickname,
   'bride-nick': bride.nickname,
   'groom-full': groom.fullName,
   'bride-full': bride.fullName,
-  'groom-parents': groom.parents,
-  'bride-parents': bride.parents,
+  'groom-parents': tr(groom.parents),
+  'bride-parents': tr(bride.parents),
   'groom-initial': groom.nickname[0],
   'bride-initial': bride.nickname[0],
   monogram: config.monogram.join(' '),
   'date-dots': formatDate(firstEvent.start, tz, { day: '2-digit', month: '2-digit', year: 'numeric' }).replaceAll('/', ' · '),
   'date-long': formatDate(firstEvent.start, tz, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+  'date-medium': formatDate(firstEvent.start, tz, { day: 'numeric', month: 'long', year: 'numeric' }),
   'salam-open': config.opening.salam,
-  'opening-text': config.opening.text,
-  'verse-text': config.verse.text,
+  'opening-text': tr(config.opening.text),
+  'verse-text': tr(config.verse.text),
   'verse-source': config.verse.source,
-  'closing-text': config.closing.text,
+  'closing-text': tr(config.closing.text),
   'salam-close': config.closing.salam,
-  'venue-name': venue.name,
-  'venue-address': venue.address,
-};
-for (const [key, value] of Object.entries(binds)) {
-  $$(`[data-bind="${key}"]`).forEach((el) => (el.textContent = value));
-}
+  'venue-name': tr(venue.name),
+  'venue-address': tr(venue.address),
+});
+onLanguage(() => {
+  for (const [key, value] of Object.entries(binds())) {
+    $$(`[data-bind="${key}"]`).forEach((el) => (el.textContent = value));
+  }
+  const guest = $('#guest-name'); // gone once the cover is opened
+  if (guest) guest.textContent = guestName || ui('guest');
+});
 
 for (const who of ['groom', 'bride']) {
   if (config[who].photo) {
     const portrait = $(`[data-portrait="${who}"]`);
     const img = document.createElement('img');
-    img.src = photo(config[who].photo).full; // shown enlarged, so it needs the large file
-    img.alt = config[who].fullName;
-    img.loading = 'lazy';
+    img.loading = 'lazy'; // before src, or the photo is fetched right away
     img.decoding = 'async';
+    img.alt = config[who].fullName;
+    img.src = photo(config[who].photo).full; // shown enlarged, so it needs the large file
     portrait.replaceChildren(img);
   }
 
@@ -77,45 +84,50 @@ for (const who of ['groom', 'bride']) {
   }
 }
 
-if (guestName) $('#guest-name').textContent = guestName;
-
 $('#closing-photo').src = photo(config.closing.photo).full;
 
 // Location page: the map is a preview; tapping it opens Google Maps
 $$('[data-maps-link]').forEach((a) => (a.href = venue.mapsUrl));
-$('#venue-map').src = `https://maps.google.com/maps?q=${venue.lat},${venue.lon}&z=16&hl=en&output=embed`;
+$('#venue-map').src = `https://maps.google.com/maps?q=${venue.lat},${venue.lon}&z=16&hl=${currentLang()}&output=embed`;
 
-const timeFmt = (iso) => formatDate(iso, tz, { hour: '2-digit', minute: '2-digit', hour12: false }).replace(':', '.');
+const timeFmt = (iso) => formatTime(iso, tz);
 
 function calendarLink(ev) {
   const stamp = (d) => new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const q = new URLSearchParams({
     action: 'TEMPLATE',
-    text: `${ev.title} ${groom.nickname} & ${bride.nickname}`,
+    text: `${tr(ev.title)} ${groom.nickname} & ${bride.nickname}`,
     dates: `${stamp(ev.start)}/${stamp(ev.end)}`,
-    details: `${ev.title} ${groom.fullName} & ${bride.fullName}\n${venue.mapsUrl}`,
-    location: `${venue.name}, ${venue.address}`,
+    details: `${tr(ev.title)} ${groom.fullName} & ${bride.fullName}\n${venue.mapsUrl}`,
+    location: `${tr(venue.name)}, ${tr(venue.address)}`,
   });
   return `https://calendar.google.com/calendar/render?${q}`;
 }
 
-$('#save-date').href = calendarLink(firstEvent);
+function eventUntil(ev) {
+  const zone = config.timezoneLabel;
+  return ev.openEnd ? ui('untilDone', { zone }) : ui('until', { time: `${timeFmt(ev.end)} ${zone}` });
+}
 
-$('#events-grid').innerHTML = config.events
-  .map(
-    (ev) => `
-    <li class="event reveal">
-      <p class="event__time"><span>${esc(timeFmt(ev.start))}</span><span class="event__until">sampai ${esc(timeFmt(ev.end))} ${esc(config.timezoneLabel)}</span></p>
-      <div class="event__body">
-        <h3 class="event__title">${esc(ev.title)}</h3>
-        <p class="event__subtitle">${esc(ev.subtitle)}</p>
-        <p class="event__actions">
-          <a class="link" href="${esc(calendarLink(ev))}" target="_blank" rel="noopener">Simpan ke kalender</a>
-        </p>
-      </div>
-    </li>`,
-  )
-  .join('');
+function renderEvents() {
+  $('#save-date').href = calendarLink(firstEvent);
+  $('#events-grid').innerHTML = config.events
+    .map(
+      (ev) => `
+      <li class="event reveal">
+        <p class="event__time"><span>${esc(timeFmt(ev.start))}</span><span class="event__until">${esc(eventUntil(ev))}</span></p>
+        <div class="event__body">
+          <h3 class="event__title">${esc(tr(ev.title))}</h3>
+          <p class="event__subtitle">${esc(tr(ev.subtitle))}</p>
+          <p class="event__actions">
+            <a class="link" href="${esc(calendarLink(ev))}" target="_blank" rel="noopener">${esc(ui('addCalendar'))}</a>
+          </p>
+        </div>
+      </li>`,
+    )
+    .join('');
+}
+onLanguage(renderEvents);
 
 $('#gift-grid').innerHTML = config.gifts
   .map(
@@ -128,8 +140,8 @@ $('#gift-grid').innerHTML = config.gifts
       <span class="gift__chip" aria-hidden="true"></span>
       <p class="gift__number">${esc(g.number.replace(/(\d{4})(?=\d)/g, '$1 '))}</p>
       <div class="gift__bottom">
-        <p class="gift__holder"><span>Atas nama</span>${esc(g.holder)}</p>
-        <button class="gift__copy" type="button" data-copy="${i}">Salin nomor</button>
+        <p class="gift__holder"><span data-i18n="holder">${esc(ui('holder'))}</span>${esc(g.holder)}</p>
+        <button class="gift__copy" type="button" data-copy="${i}" data-i18n="copyNumber">${esc(ui('copyNumber'))}</button>
       </div>
     </article>`,
   )
@@ -140,12 +152,11 @@ $('#gift-grid').addEventListener('click', async (e) => {
   if (!btn) return;
   const g = config.gifts[Number(btn.dataset.copy)];
   const ok = await copyText(g.number);
-  toast(ok ? `Nomor rekening ${g.provider} tersalin ✓` : 'Gagal menyalin. Silakan salin nomornya secara manual.');
+  toast(ok ? ui('copied', { bank: g.provider }) : ui('copyFailed'));
 });
 
 // ---------------- Story ----------------
 let chapterEls = [];
-let dotEls = [];
 
 function renderStory() {
   const chapters = config.story;
@@ -162,13 +173,12 @@ function renderStory() {
         ${img}
         <div class="chapter__body">
           <p class="chapter__year">${esc(c.year)}</p>
-          <h3 class="chapter__title">${esc(c.title)}</h3>
-          <p class="chapter__text">${esc(c.text)}</p>
+          <h3 class="chapter__title">${esc(tr(c.title))}</h3>
+          <p class="chapter__text">${esc(tr(c.text))}</p>
         </div>
       </article>`;
     })
     .join('');
-  $('#story-dots').innerHTML = is3d ? chapters.map(() => '<i></i>').join('') : '';
   // One snap point per chapter, so each swipe lands on the next chapter
   $$('.story__snap', $('#story-track')).forEach((el) => el.remove());
   if (is3d) {
@@ -178,9 +188,9 @@ function renderStory() {
     );
   }
   chapterEls = $$('#story-chapters .chapter');
-  dotEls = $$('#story-dots i');
+  if (is3d) updateChapters(scroll.story);
 }
-renderStory();
+onLanguage(renderStory);
 
 function updateChapters(p) {
   const n = config.story.length;
@@ -191,7 +201,6 @@ function updateChapters(p) {
     el.style.opacity = o;
     el.style.transform = `translate3d(0, ${(-d * 40).toFixed(1)}px, 0)`;
     el.style.visibility = o > 0 ? 'visible' : 'hidden';
-    dotEls[i]?.classList.toggle('is-active', Math.abs(d) < 0.5);
   });
 }
 
@@ -202,9 +211,17 @@ function updateChapters(p) {
   const { sky } = config;
   if (!sky) return;
   const when = new Date(sky.time);
-  const hour = formatDate(sky.time, tz, { hour: '2-digit', minute: '2-digit', hour12: false }).replace(':', '.');
-  $('#sky-chart').innerHTML = skyChart({ date: when, lat: sky.lat, lon: sky.lon });
-  $('#sky-caption').textContent = `Langit sesungguhnya di atas ${sky.place} pada ${formatDate(sky.time, tz, { day: 'numeric', month: 'long', year: 'numeric' })} pukul ${hour} ${config.timezoneLabel}, di hari kami menjadi suami istri.`;
+  $('#sky-chart').innerHTML = skyChart({ date: when, lat: sky.lat, lon: sky.lon, compass: ui('compass').split(' '), label: ui('skyLabel') });
+  onLanguage(() => {
+    $('#sky-caption').textContent = ui('skyCaption', {
+      place: sky.place,
+      date: formatDate(sky.time, tz, { day: 'numeric', month: 'long', year: 'numeric' }),
+      time: `${timeFmt(sky.time)} ${config.timezoneLabel}`,
+    });
+    const letters = ui('compass').split(' ');
+    $$('.sky__compass').forEach((el, i) => (el.textContent = letters[i]));
+    $('#sky-chart svg').setAttribute('aria-label', ui('skyLabel'));
+  });
   if (reducedMotion) return;
 
   // The constellations draw themselves the first time the chart comes into view
@@ -249,7 +266,8 @@ function updateChapters(p) {
       $('#countdown-grid').hidden = true;
       const done = $('#countdown-done');
       done.hidden = false;
-      done.textContent = diff > -864e5 ? 'Hari bahagia itu telah tiba 🤍' : 'Alhamdulillah, kami telah menikah 🤍';
+      done.dataset.i18n = diff > -864e5 ? 'today' : 'married';
+      done.textContent = ui(done.dataset.i18n);
       return;
     }
     const v = {
@@ -275,6 +293,7 @@ const queueRefresh = () => {
   clearTimeout(refreshQueued);
   refreshQueued = setTimeout(() => ScrollTrigger.refresh(), 250);
 };
+onLanguage(queueRefresh);
 
 initGallery(config.gallery.map(photo), { onLayoutChange: queueRefresh });
 initRsvp({ endpoint: config.rsvp.endpoint, guestName, maxGuests: config.rsvp.maxGuests, onLayoutChange: queueRefresh });
@@ -284,8 +303,8 @@ initRsvp({ endpoint: config.rsvp.endpoint, guestName, maxGuests: config.rsvp.max
 // ===================================================================
 const music = (() => {
   const player = $('#player');
-  const tracks = config.music.tracks.map((t, i) => ({
-    title: t.title || `Lagu ${i + 1}`,
+  const tracks = config.music.tracks.map((t) => ({
+    title: t.title,
     artist: t.artist || '',
     src: t.src,
     opening: Boolean(t.opening),
@@ -358,14 +377,13 @@ const music = (() => {
     }
     if (wanted) step(1);
   });
-  audio.addEventListener('play', () => {
-    player.classList.add('is-playing');
-    playBtns.forEach((btn) => btn.setAttribute('aria-label', 'Jeda musik'));
-  });
-  audio.addEventListener('pause', () => {
-    player.classList.remove('is-playing');
-    playBtns.forEach((btn) => btn.setAttribute('aria-label', 'Putar musik'));
-  });
+  function showState() {
+    player.classList.toggle('is-playing', !audio.paused);
+    playBtns.forEach((btn) => btn.setAttribute('aria-label', ui(audio.paused ? 'play' : 'pause')));
+  }
+  audio.addEventListener('play', showState);
+  audio.addEventListener('pause', showState);
+  onLanguage(showState);
   audio.addEventListener('ended', () => (tracks.length > 1 ? step(1) : start()));
   audio.addEventListener('loadedmetadata', () => ($('#player-duration').textContent = fmt(audio.duration)));
   audio.addEventListener('timeupdate', () => {
@@ -505,7 +523,6 @@ ScrollTrigger.create({
   },
   onRefresh: (self) => mode !== 'off' && updateChapters(self.progress),
 });
-if (mode !== 'off') updateChapters(0);
 
 function setupRevealFor(selector) {
   if (reducedMotion) return;
@@ -549,6 +566,8 @@ if (!reducedMotion && !matchMedia('(pointer: coarse)').matches) {
   });
 }
 
+const autoplay = initAutoplay({ reducedMotion });
+initMenu({ reducedMotion });
 let opened = false;
 function openInvitation() {
   if (opened) return;
@@ -562,6 +581,7 @@ function openInvitation() {
     root.classList.add('is-open');
     scene?.intro();
     ScrollTrigger.refresh();
+    if (config.autoplay) autoplay.start();
     if (!reducedMotion) {
       gsap.to(heroContent, { autoAlpha: 1, y: 0, duration: 1.4, ease: 'power3.out', stagger: 0.18, delay: 0.25 });
     }

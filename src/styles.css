@@ -1,6 +1,7 @@
 /* =====================================================================
    Lugina & Rani — "Under the Stars"
-   One typeface (Bodoni Moda, optical sizes), moonlight on a midnight sky.
+   Bodoni Moda for display, Jost for reading, Pinyon Script for the names;
+   moonlight on a midnight sky.
    Gold is reserved for starlight: the stars, the chart, the countdown.
    ===================================================================== */
 :root {
@@ -42,6 +43,31 @@ html {
   scroll-snap-type: y mandatory;
   background: var(--night);
   -webkit-tap-highlight-color: transparent;
+}
+/* a guest is typing with the on-screen keyboard open (see rsvp.js) */
+html.is-typing {
+  scroll-snap-type: none;
+}
+/* the page is turning by itself (see autoplay.js) */
+html.is-gliding {
+  scroll-snap-type: none;
+  scroll-behavior: auto;
+}
+/* holding the screen to read must not select text */
+html.is-auto main {
+  -webkit-user-select: none;
+  user-select: none;
+}
+html.is-auto :is(input, textarea) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+html.is-typing .lang,
+html.is-typing .menu,
+html.is-typing .player {
+  transition: opacity 0.2s;
+  opacity: 0;
+  pointer-events: none;
 }
 html.is-modal,
 body.is-locked {
@@ -244,8 +270,7 @@ h3,
   font-style: italic;
 }
 
-/* The couple's names: set large in italic, stepping down the page */
-/* The couple's names as a monogram: champagne italics joined by a gold script ampersand */
+/* The couple's names: champagne script, joined by a gold ampersand */
 .names {
   position: relative;
   margin: 0;
@@ -643,10 +668,6 @@ h3,
   scroll-snap-align: start;
   scroll-snap-stop: always;
 }
-.footer {
-  scroll-snap-align: end;
-}
-/* short phones: give the content more of the screen */
 .section__head {
   max-width: var(--measure);
   margin-bottom: clamp(1.25rem, 4svh, 3rem);
@@ -852,9 +873,6 @@ h3,
 .no3d .chapter {
   scroll-snap-align: center;
 }
-.story__dots {
-  display: none;
-}
 
 /* ---- 3D mode: sticky stage, chapters overlay the WebGL corridor ---- */
 .has3d .story__track {
@@ -877,30 +895,6 @@ h3,
   inset: 45% 0 0;
   background: linear-gradient(to top, rgba(6, 11, 30, 0.92), rgba(6, 11, 30, 0.55) 45%, transparent);
   pointer-events: none;
-}
-.has3d .story__dots {
-  position: absolute;
-  z-index: 2;
-  top: 1.6rem;
-  left: 50%;
-  translate: -50% 0;
-  display: flex;
-  gap: 0.9rem;
-}
-.has3d .story__dots i {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--rule-strong);
-  transition:
-    background 0.5s var(--ease),
-    box-shadow 0.5s var(--ease),
-    scale 0.5s var(--ease);
-}
-.has3d .story__dots i.is-active {
-  background: var(--star);
-  box-shadow: 0 0 10px 2px rgba(230, 198, 138, 0.5);
-  scale: 1.4;
 }
 .has3d .chapter {
   position: absolute;
@@ -1010,7 +1004,7 @@ h3,
   border-bottom: 1px solid var(--rule);
 }
 .event__time span:first-child {
-  display: inline-block;
+  display: block;
   margin-right: 0.8rem;
   font-size: clamp(2.5rem, min(12vw, 7svh), 4rem);
   line-height: 1;
@@ -1018,7 +1012,7 @@ h3,
   color: var(--star);
 }
 .event__until {
-  display: inline-block;
+  display: block;
   margin-top: 0.4rem;
   font-size: var(--fs-small);
   font-style: italic;
@@ -1039,10 +1033,6 @@ h3,
   flex-wrap: wrap;
   gap: 0.4rem 1.6rem;
   margin-top: 0.6rem;
-}
-.event__time span:first-child,
-.event__until {
-  display: block;
 }
 @media (min-width: 560px) {
   .event {
@@ -1084,7 +1074,9 @@ h3,
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 30%;
+  object-position: var(--at);
+  scale: var(--zoom);
+  transform-origin: var(--at);
   transition:
     transform 1.2s var(--ease),
     filter 1.2s var(--ease);
@@ -1282,24 +1274,27 @@ h3,
 .wishes-page {
   height: 100vh;
   height: 100svh;
+  justify-content: flex-start; /* heading near the top, the spare room goes below the list */
+  padding-top: calc(var(--pad-top) + 4.5svh);
 }
+/* The list is kept short, so there is always room around it to swipe to the next page */
 .wishes {
-  flex: 1;
+  flex: 0 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  max-width: 36rem;
+  max-width: 32rem;
 }
 .wishes__list {
   flex: 0 1 auto;
   min-height: 0;
+  max-height: 59svh;
   width: 100%;
   margin: 0 0 1rem;
   padding: 0;
   list-style: none;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  overflow-y: auto; /* at either end, the swipe carries on to the page */
   scrollbar-width: thin;
   scrollbar-color: var(--rule-strong) transparent;
   mask-image: linear-gradient(to bottom, #000 calc(100% - 3rem), transparent);
@@ -1497,6 +1492,13 @@ h3,
 }
 
 /* ============================================================= LOCATION */
+/* leaves room for the closing line, so the last page still fits one screen */
+.location {
+  padding-bottom: calc(4rem + var(--safe-b));
+}
+.section.location > .footer {
+  grid-column: auto; /* centred on the page, not on the right column */
+}
 .location__body {
   display: grid;
   justify-items: start;
@@ -1585,7 +1587,8 @@ h3,
   margin-left: 0;
 }
 .footer {
-  padding: 3rem 1rem calc(3rem + var(--safe-b));
+  position: absolute;
+  inset: auto 0 calc(1.25rem + var(--safe-b));
   text-align: center;
   font-size: var(--fs-small);
   font-style: italic;
@@ -1593,6 +1596,206 @@ h3,
 }
 
 /* ========================================================== FLOATING UI */
+/* Language switch at the top left of the cover; after that it is in the menu */
+.lang {
+  position: fixed;
+  z-index: 60;
+  top: calc(1rem + env(safe-area-inset-top, 0px));
+  left: 1rem;
+  display: flex;
+  height: 44px;
+  padding: 3px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 999px;
+  background: rgba(6, 11, 30, 0.82);
+}
+.lang button {
+  width: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font: 500 0.85rem/1 var(--sans);
+  color: var(--mist);
+  cursor: pointer;
+}
+.lang button[aria-pressed='true'],
+.menu__lang button[aria-pressed='true'] {
+  background: rgba(230, 198, 138, 0.16);
+  color: var(--star);
+}
+.lang button:focus-visible {
+  outline: 2px solid var(--star);
+  outline-offset: 2px;
+}
+
+.is-open .lang {
+  display: none;
+}
+
+/* Menu: a round button at the top left; its ring shows when the page turns by itself */
+.menu {
+  position: fixed;
+  z-index: 50;
+  top: calc(1rem + env(safe-area-inset-top, 0px));
+  left: 1rem;
+  display: grid;
+  justify-items: start;
+  gap: 0.6rem;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.6s 0.8s;
+}
+.is-open .menu {
+  opacity: 1;
+  visibility: visible;
+}
+.menu button {
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.menu :focus-visible {
+  outline: 2px solid var(--star);
+  outline-offset: 2px;
+}
+.menu svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.menu__toggle {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(6, 11, 30, 0.82);
+  box-shadow: inset 0 0 0 1px var(--rule-strong);
+  color: var(--moon);
+}
+.menu__toggle svg {
+  display: block;
+  width: 44px;
+  height: 44px;
+}
+.menu__ring {
+  stroke: var(--star);
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  stroke-linecap: butt;
+  opacity: 0;
+  rotate: -90deg;
+  transform-origin: center;
+}
+.is-auto .menu__ring {
+  opacity: 1;
+}
+.menu__panel {
+  width: min(17rem, calc(100vw - 2rem));
+  max-height: calc(100svh - 5.5rem);
+  padding: 0.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--rule-strong);
+  border-radius: 1.25rem;
+  background: #0a1129;
+}
+.menu__panel a,
+.menu__auto {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border-radius: 0.75rem;
+  background: none;
+  color: var(--moon);
+  text-align: left;
+  text-decoration: none;
+}
+.menu__panel a svg,
+.menu__auto svg {
+  color: var(--mist);
+}
+.menu__panel a[aria-current],
+.menu__panel a[aria-current] svg {
+  color: var(--star);
+}
+.menu__panel a[aria-current] {
+  background: rgba(230, 198, 138, 0.12);
+}
+@media (hover: hover) {
+  .menu__panel a:hover,
+  .menu__auto:hover {
+    background: rgba(230, 198, 138, 0.08);
+  }
+}
+.menu__auto {
+  position: relative;
+  margin-top: 0.9rem;
+}
+/* one line between the pages and the settings */
+.menu__auto::before {
+  content: '';
+  position: absolute;
+  inset: -0.45rem 0.75rem auto;
+  height: 1px;
+  background: var(--rule);
+}
+.menu__auto i {
+  position: relative;
+  flex: none;
+  width: 38px;
+  height: 22px;
+  margin-left: auto;
+  border-radius: 999px;
+  background: var(--rule-strong);
+  transition: background 0.25s;
+}
+.menu__auto i::after {
+  content: '';
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: 16px;
+  border-radius: 50%;
+  background: var(--moon);
+  transition: translate 0.25s var(--ease);
+}
+.menu__auto[aria-checked='true'] i {
+  background: var(--star);
+}
+.menu__auto[aria-checked='true'] i::after {
+  background: var(--night);
+  translate: 16px 0;
+}
+.menu__lang {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0.4rem 0.25rem 0.25rem;
+  padding: 3px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 999px;
+}
+.menu__lang button {
+  min-height: 38px;
+  border-radius: 999px;
+  background: none;
+  color: var(--mist);
+}
+/* jumping to another page from the menu (see menu.js) */
+#main {
+  transition: opacity 0.26s;
+}
+#main.is-jumping {
+  opacity: 0;
+}
+
 /* Music player: a small pill at the top right that opens into a song list */
 .player {
   position: fixed;
@@ -1866,7 +2069,9 @@ h3,
   left: 50%;
   bottom: calc(1.5rem + var(--safe-b));
   translate: -50% 16px;
+  width: max-content;
   max-width: calc(100vw - 2rem);
+  text-wrap: balance;
   padding: 0.75rem 1.4rem;
   border-radius: 999px;
   background: var(--moon);
@@ -1915,8 +2120,17 @@ h3,
     grid-column: 1;
     grid-row: 1 / span 6;
   }
+  /* the gallery uses the full width instead: heading on top, two rows of four large photos */
+  .section.gallery {
+    display: flex;
+    flex-direction: column;
+  }
   .gallery__grid {
-    height: calc(100svh - var(--pad-top) - var(--pad-y));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: none;
+  }
+  .gallery__item:nth-child(n) {
+    grid-column: auto;
   }
   .sky__chart {
     width: min(100%, 38rem, calc(100svh - var(--pad-top) - var(--pad-y) - 12rem));

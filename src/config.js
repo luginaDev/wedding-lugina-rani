@@ -1,5 +1,6 @@
 // =====================================================================
 //  ✏️  EVERYTHING ABOUT THE WEDDING LIVES IN THIS FILE.
+//  Text in two languages is written as  { id: 'Indonesian', en: 'English' }.
 //  Lines marked  // DEMO  are placeholders — replace them with real data.
 // =====================================================================
 
@@ -9,7 +10,7 @@ export const config = {
   groom: {
     nickname: 'Lugina',
     fullName: 'Muhamad Lugina Nurhuda',
-    parents: 'Putra dari Bapak Nurwahyudin & Ibu Tini Suhartini',
+    parents: { id: 'Putra dari Bapak Nurwahyudin & Ibu Tini Suhartini', en: 'The son of Mr. Nurwahyudin & Mrs. Tini Suhartini' },
     instagram: '', // optional, e.g. 'lugina.nh' (without @)
     photo: 11, // portrait in the couple section
   },
@@ -17,23 +18,33 @@ export const config = {
   bride: {
     nickname: 'Rani',
     fullName: 'Rani Rantika',
-    parents: 'Putri dari Bapak Casmin & Ibu Cuheti',
+    parents: { id: 'Putri dari Bapak Casmin & Ibu Cuheti', en: 'The daughter of Mr. Casmin & Mrs. Cuheti' },
     instagram: '',
     photo: 10,
   },
 
   monogram: ['L', 'R'],
 
+  // true: the invitation turns its own pages after it is opened.
+  // false: guests scroll, and can switch this on in the menu.
+  autoplay: true,
+
   timezone: 'Asia/Jakarta',
   timezoneLabel: 'WIB',
 
   opening: {
     salam: 'Assalamu’alaikum Warahmatullahi Wabarakatuh',
-    text: 'Dengan rahmat Allah SWT, kami mengundang Bapak/Ibu/Saudara/i ke hari pernikahan kami.',
+    text: {
+      id: 'Dengan rahmat Allah SWT, kami mengundang Bapak/Ibu/Saudara/i ke hari pernikahan kami.',
+      en: 'By the grace of Allah SWT, we joyfully invite you to share in the happiness of our wedding day.',
+    },
   },
 
   verse: {
-    text: 'Di antara tanda-tanda (kebesaran)-Nya ialah bahwa Dia menciptakan pasangan-pasangan untukmu dari (jenis) dirimu sendiri agar kamu merasa tenteram kepadanya. Dia menjadikan di antaramu rasa cinta dan kasih sayang. Sesungguhnya pada yang demikian itu benar-benar terdapat tanda-tanda (kebesaran Allah) bagi kaum yang berpikir.',
+    text: {
+      id: 'Di antara tanda-tanda (kebesaran)-Nya ialah bahwa Dia menciptakan pasangan-pasangan untukmu dari (jenis) dirimu sendiri agar kamu merasa tenteram kepadanya. Dia menjadikan di antaramu rasa cinta dan kasih sayang. Sesungguhnya pada yang demikian itu benar-benar terdapat tanda-tanda (kebesaran Allah) bagi kaum yang berpikir.',
+      en: 'And of His signs is that He created for you from yourselves mates that you may find tranquillity in them; and He placed between you affection and mercy. Indeed in that are signs for a people who give thought.',
+    },
     source: 'QS. Ar-Rum : 21',
   },
 
@@ -42,34 +53,38 @@ export const config = {
   events: [
     {
       title: 'Akad Nikah',
-      subtitle: 'Janji suci pernikahan',
-      start: '2026-12-28T08:00:00+07:00', // DEMO time
-      end: '2026-12-28T10:00:00+07:00', // DEMO time
+      subtitle: { id: 'Janji suci pernikahan', en: 'The marriage vow' },
+      start: '2026-12-28T09:00:00+07:00',
+      end: '2026-12-28T10:00:00+07:00',
     },
     {
-      title: 'Resepsi',
-      subtitle: 'Perayaan bersama keluarga dan sahabat',
-      start: '2026-12-28T11:00:00+07:00', // DEMO time
-      end: '2026-12-28T15:00:00+07:00', // DEMO time
+      title: { id: 'Resepsi', en: 'Reception' },
+      subtitle: { id: 'Perayaan bersama keluarga dan sahabat', en: 'A celebration with family and friends' },
+      start: '2026-12-28T10:00:00+07:00',
+      end: '2026-12-28T15:00:00+07:00', // only used for the calendar entry
+      openEnd: true, // the page says "sampai selesai"
     },
   ],
 
   // Where both events take place. Shown once under the schedule, and on the
   // last page as a map that opens Google Maps. lat/lon place the map's pin.
   venue: {
-    name: 'Kediaman Rani Rantika',
-    address: 'Rumah keluarga mempelai wanita', // DEMO — put the full address here
-    mapsUrl: 'https://maps.app.goo.gl/cuT8GoZoH7TdSDkC7',
-    lat: -6.8185,
-    lon: 108.5814,
+    name: { id: 'Kediaman Rani Rantika', en: 'The Home of Rani Rantika' },
+    address: {
+      id: 'Dusun Rambut Kasih RT 003/RW 003, Desa Gumulung Tonggoh, Kecamatan Greged, Kabupaten Cirebon',
+      en: 'Dusun Rambut Kasih RT 003/RW 003, Gumulung Tonggoh Village, Greged District, Cirebon Regency',
+    },
+    mapsUrl: 'https://maps.app.goo.gl/DdrY8XrTqikLhGSY8',
+    lat: -6.8193869,
+    lon: 108.5834592,
   },
 
   // The star chart shows the real sky above this place at this moment.
   // lat/lon come from the venue's Google Maps pin.
   sky: {
     place: 'Gumulung Tonggoh',
-    lat: -6.8185,
-    lon: 108.5814,
+    lat: -6.8193869,
+    lon: 108.5834592,
     time: '2026-12-28T21:00:00+07:00',
   },
 
@@ -78,37 +93,52 @@ export const config = {
   // `crop` (optional) = which part of it to show in the moon: [left, top, width], each 0–1
   story: [
     {
-      year: '2022', // DEMO
-      title: 'Satu Kampus, Beda Jalan',
-      text: 'Kami melewati lorong kampus yang sama jauh sebelum benar-benar saling mengenal. Satu sapaan sederhana menjadi obrolan yang tak ingin kami akhiri.',
+      year: '2022',
+      title: { id: 'Satu Kampus, Beda Jalan', en: 'Same Campus, Different Paths' },
+      text: {
+        id: 'Kami satu kampus, tetapi pertama kali bertemu justru di luar kampus, untuk sebuah diskusi. Dari sana, obrolan kami terus berlanjut dan tak ingin kami akhiri.',
+        en: 'We shared a campus, yet we first met outside it, for a discussion. From there our conversations carried on, and we never wanted them to end.',
+      },
       photo: 3,
       crop: [0.18, 0.18, 0.80],
     },
     {
-      year: '2022', // DEMO
-      title: 'Awal Kisah Kami',
-      text: 'Yang bermula dari pertemanan perlahan tumbuh menjadi sesuatu yang lebih. Tahun itu, kami memutuskan untuk melangkah bersama.',
+      year: '2023',
+      title: { id: 'Awal Kisah Kami', en: 'The Beginning of Us' },
+      text: {
+        id: 'Yang bermula dari pertemanan perlahan tumbuh menjadi sesuatu yang lebih. Tahun itu, kami memutuskan untuk melangkah bersama.',
+        en: 'What started as friendship quietly grew into something more. That year, we decided to walk this journey together.',
+      },
       photo: 1,
       crop: [0.10, 0.24, 0.83],
     },
     {
-      year: '2022 — 2026', // DEMO
-      title: 'Empat Tahun, Satu Hati',
-      text: 'Tugas kuliah, obrolan larut malam, hingga wisuda. Empat tahun mengajarkan kami bahwa cinta adalah pilihan setiap hari.',
+      year: '2023 — 2026',
+      title: { id: 'Tiga Tahun, Satu Hati', en: 'Three Years, One Heart' },
+      text: {
+        id: 'Tugas kuliah, obrolan larut malam, hingga wisuda. Tiga tahun bersama mengajarkan kami bahwa cinta adalah pilihan setiap hari.',
+        en: 'Deadlines, late-night talks and graduation. Three years together taught us that love is a choice we make every day.',
+      },
       photo: 7,
       crop: [0.08, 0.205, 0.915],
     },
     {
-      year: '2026', // DEMO
-      title: 'Sebuah Janji',
-      text: 'Dengan restu kedua keluarga, kami berjanji membawa kisah dari kampus ini menjadi kebersamaan seumur hidup.',
+      year: '2026',
+      title: { id: 'Sebuah Janji', en: 'The Promise' },
+      text: {
+        id: 'Dengan restu kedua keluarga, kami berjanji membawa kisah ini menjadi kebersamaan seumur hidup.',
+        en: 'With the blessing of both our families, we promised to turn this story into a lifetime together.',
+      },
       photo: 2,
       crop: [0.10, 0.25, 0.83],
     },
     {
       year: '28 . 12 . 2026',
-      title: 'Selamanya Dimulai',
-      text: 'Kini, di bawah langit yang sama yang menyaksikan kami bertumbuh, kami memulai perjalanan selamanya. Bismillah.',
+      title: { id: 'Selamanya Dimulai', en: 'Forever Begins' },
+      text: {
+        id: 'Kini, di bawah langit yang sama yang menyaksikan kami bertumbuh, kami memulai perjalanan selamanya. Bismillah.',
+        en: 'And now, under the same sky that watched us grow, we begin our forever. Bismillah.',
+      },
       photo: 9,
       crop: [0.23, 0.36, 0.67],
     },
@@ -122,14 +152,14 @@ export const config = {
     {
       provider: 'BNI',
       label: 'Bank Negara Indonesia',
-      number: '0000000000', // DEMO — put the real account number here
-      holder: 'Muhamad Lugina Nurhuda', // DEMO — check the account holder name
+      number: '1937058303',
+      holder: 'Muhamad Lugina Nurhuda',
     },
     {
       provider: 'BCA',
       label: 'Bank Central Asia',
-      number: '0000000000', // DEMO — put the real BCA account number here
-      holder: 'Nama pemilik rekening', // DEMO — put the BCA account holder name here
+      number: '2820575566',
+      holder: 'Rani Rantika',
     },
     // Add more, e.g. an e-wallet:
     // { provider: 'DANA', label: 'E-Wallet', number: '08xxxxxxxxxx', holder: 'Rani Rantika' },
@@ -153,12 +183,15 @@ export const config = {
   // Paste your Google Apps Script Web App URL here (see README).
   // While empty, RSVP runs in demo mode (saved only in this browser).
   rsvp: {
-    endpoint: '',
+    endpoint: 'https://script.google.com/macros/s/AKfycbzB24UfMENeWqe9G0HoBVflCdbV0EriUh1gXFmUiM_Frt6jmrSyPlxkIaZxZL4uOol7/exec',
     maxGuests: 4,
   },
 
   closing: {
-    text: 'Suatu kehormatan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberi doa restu. Terima kasih.',
+    text: {
+      id: 'Suatu kehormatan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberi doa restu. Terima kasih.',
+      en: 'It would be a great honour for us if you could attend and give your blessings. Thank you.',
+    },
     salam: 'Wassalamu’alaikum Warahmatullahi Wabarakatuh',
     photo: 8,
   },
