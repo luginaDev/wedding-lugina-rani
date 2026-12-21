@@ -65,7 +65,7 @@ Pak Joko &amp; Keluarga, titip Andi 081298765432</pre>
     <div class="bar"><span id="count"></span><button class="main" type="button" id="next">Kirim Berikutnya</button></div>
 
     <script>
-      const LIVE = 'https://luorra.com/';
+      const LIVE = 'https://luorra.com/lugina-rani-wedding/';
       const DEFAULT = `Kepada Yth.
 Bapak/Ibu/Saudara/i
 *{nama}*
@@ -115,6 +115,8 @@ beserta keluarga besar`;
         const n = text.replace(/\D/g, '').replace(/^0/, '62').replace(/^8/, '628');
         return /^62\d{8,13}$/.test(n) || (/^\s*\+/.test(text) && n.length >= 8) ? n : '';
       }
+      // Shown the Indonesian way, 0812…; WhatsApp links keep using 62812…
+      const local = (n) => (n.startsWith('62') ? '0' + n.slice(2) : '+' + n);
       const link = (name) => LIVE + '?to=' + encodeURIComponent(name);
       const plain = (text) => text.replace(/\*/g, '');
       const fill = (name) => $('message').value.replaceAll('{nama}', () => name).replaceAll('{link}', () => link(name));
@@ -198,7 +200,7 @@ beserta keluarga besar`;
         render();
       }
 
-      const where = (j) => ({ wa: `WhatsApp +${j.to}`, ig: `Instagram @${j.to}`, via: `Titip ${j.friend} +${j.to}` })[j.type];
+      const where = (j) => ({ wa: `WhatsApp ${local(j.to)}`, ig: `Instagram @${j.to}`, via: `Titip ${j.friend} ${local(j.to)}` })[j.type];
       const when = (time) => new Date(time).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
       const records = () => Object.entries(sent).sort((a, b) => b[1].time - a[1].time);
 
@@ -260,7 +262,7 @@ beserta keluarga besar`;
       // Undoing a guest whose line is gone from the list puts the line back
       function keepInList(r) {
         if (parse().some((j) => j.names?.includes(r.name) && j.to === r.to)) return;
-        const to = { wa: '+' + r.to, ig: '@' + r.to, via: `titip ${r.friend} +${r.to}` }[r.type];
+        const to = { wa: local(r.to), ig: '@' + r.to, via: `titip ${r.friend} ${local(r.to)}` }[r.type];
         $('guests').value = `${$('guests').value.trimEnd()}\n${r.name}, ${to}`.trimStart();
         save('kirim-guests', $('guests').value);
       }
@@ -268,6 +270,14 @@ beserta keluarga besar`;
       $('guests').value = read('kirim-guests', '');
       $('message').value = read('kirim-message', DEFAULT);
       $('guests').addEventListener('input', () => { save('kirim-guests', $('guests').value); render(); });
+      // Excel holds +62 812…; the list shows 0812…
+      $('guests').addEventListener('paste', (e) => {
+        const text = e.clipboardData.getData('text/plain');
+        const tidied = text.replace(/\+62[\s-]*(?=8)/g, '0');
+        if (tidied === text) return;
+        e.preventDefault();
+        document.execCommand('insertText', false, tidied); // keeps Ctrl+Z working
+      });
       $('message').addEventListener('input', () => save('kirim-message', $('message').value));
       $('reset').onclick = () => { $('message').value = DEFAULT; localStorage.removeItem('kirim-message'); };
       $('next').onclick = () => { const j = jobs.find((x) => !x.bad); if (j) send(j); };
